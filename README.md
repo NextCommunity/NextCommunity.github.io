@@ -252,7 +252,7 @@ git push origin my-feature-branch
 | `country`   | Your country                         | `Australia`                |
 | `location`  | Your city                            | `Brisbane`                 |
 | `role`      | Your professional title              | `Scrum Master`             |
-| `languages` | Space-separated list of technologies | `JavaScript, Python, Ruby` |
+| `languages` | Space-separated list of technologies | `JavaScript Python Ruby`   |
 | `bio`       | Multi-line biography                 | See template above         |
 
 ### Optional Fields
