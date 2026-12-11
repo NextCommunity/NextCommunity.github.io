@@ -1,11 +1,19 @@
 const yaml = require("js-yaml");
+const MarkdownIt = require("markdown-it");
+const markdown = new MarkdownIt({ html: false });
 
-module.exports = function (eleventyConfig) {
-  eleventyConfig.addShortcode("currentYear", function () {
-    return new Date().getFullYear();
+module.exports = (eleventyConfig) => {
+  eleventyConfig.addShortcode("currentYear", () => new Date().getFullYear());
+  eleventyConfig.addFilter("markdown", (value) =>
+  markdown.render(typeof value === "string" ? value : "")
+);
+  eleventyConfig.addFilter("safeJsonLd", (value) => {
+    const json = JSON.stringify(value) ?? "null";
+    return json.replace(/<\//g, "<\\/");
   });
   // Add this line to copy your external assets
   eleventyConfig.addPassthroughCopy("src/assets");
+  eleventyConfig.addPassthroughCopy({ "src/favicon.ico": "favicon.ico" });
   // 1. Recognize YAML as a template format
   eleventyConfig.addTemplateFormats("yaml");
 
@@ -27,12 +35,12 @@ module.exports = function (eleventyConfig) {
   });
 
   // 2. The Randomized Collection
-  eleventyConfig.addCollection("randomPeople", function (collectionApi) {
+  eleventyConfig.addCollection("randomPeople", (collectionApi) => {
     // Grab all yaml files from the users folder
     const people = collectionApi.getFilteredByGlob("src/users/*.yaml");
 
     // Create a copy of the array to avoid mutating the original global collection
-    let shuffled = [...people];
+    const shuffled = [...people];
 
     // Fisher-Yates Shuffle
     for (let i = shuffled.length - 1; i > 0; i--) {

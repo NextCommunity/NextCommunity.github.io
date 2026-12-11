@@ -1,12 +1,54 @@
-const XP_PER_LEVEL = 45;
-const NUM_LEVELS = LEVELS.length;
+// Variables
+let isResizing = false;
+let resizeDirection = "";
+let resizeStartX = 0;
+let resizeStartY = 0;
+let resizeStartWidth = 0;
+let resizeStartOutputHeight = 0;
+let resizeStartLeft = 0;
+let resizeStartTop = 0;
 // Load saved level or start at 0
 let currentLevel = Number(localStorage.getItem("userLevel")) || 0;
 
 // Load saved XP or start at 0
-let currentXP = parseInt(localStorage.getItem("userXP")) || 0;
+let currentXP = parseInt(localStorage.getItem("userXP"), 10) || 0;
 
 let isSurging = false;
+
+let audioCtx;
+
+const unlockedEggs = JSON.parse(localStorage.getItem("unlockedEggs")) || [];
+let surpriseClickCount = 0;
+let matrixActive = false;
+let destructInterval;
+
+let isDragging = false;
+let offsetLeft = 0;
+let offsetTop = 0;
+
+// Const Variables
+const MIN_CONSOLE_WIDTH = 200;
+const MIN_OUTPUT_HEIGHT = 50;
+const XP_PER_LEVEL = 45;
+
+// XP rewards for events and secrets
+const XP_MOUSE_HOVER = 1; // Base XP for mouse interactions
+const XP_FORCE_SURGE_TICK = 10; // XP per tick during Force Surge
+const XP_FORCE_SURGE_TOTAL = 1000; // Total XP from Force Surge event
+const XP_MAGIC_BONUS = 50; // Magic XP bonus
+const XP_MATRIX_SECRET = 75; // Matrix easter egg unlock
+const XP_PULSE_SECRET = 180; // Pulse dot easter egg
+const XP_GRAVITY_SECRET = 250; // Gravity effect easter egg
+const XP_KONAMI_SECRET = 500; // Konami code easter egg
+const XP_FOOTER_SURGE = 1000; // Footer surge secret
+const XP_BADGE_CLICK = 45; // Badge click reward
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
+const XP_SPACE_INVADERS_WIN = 200; // Defeat all Space Invaders
+const _XP_CODE_BREAKER_WIN = 100; // Win a Code Breaker round
+const _XP_DEV_DUEL_PLAY = 25; // Play a Developer Duel
+const _XP_DEV_DUEL_WIN = 50; // Win a Developer Duel
+
+const NUM_LEVELS = LEVELS.length;
 
 function getContrastYIQ(hexcolor) {
   hexcolor = hexcolor.replace("#", "");
@@ -17,16 +59,9 @@ function getContrastYIQ(hexcolor) {
   return yiq >= 128 ? "black" : "white";
 }
 
-function isEggUnlocked(eggId) {
-  // Returns true if the ID exists in the array, false otherwise
-  return unlockedEggs.includes(eggId);
-}
-
 /**
  * 1. RETRO SOUND ENGINE
  */
-let audioCtx;
-
 function initAudio() {
   try {
     if (!audioCtx) {
@@ -43,9 +78,28 @@ function initAudio() {
 window.addEventListener("click", initAudio, { once: true });
 window.addEventListener("keydown", initAudio, { once: true });
 
-function playSound(type) {
+const isAudioRunning = () => audioCtx?.state === "running";
+
+const LAYERED_SOUND_CONFIGS = {
+  secret: {
+    oscillatorType: "triangle",
+    frequencies: [523.25, 659.25, 783.99, 1046.5],
+    interval: 0.3,
+    volume: 0.07,
+    duration: 0.3,
+  },
+  restore: {
+    oscillatorType: "sine",
+    frequencies: [220, 440, 880, 1760],
+    interval: 0.05,
+    volume: 0.1,
+    duration: 0.1,
+  },
+};
+
+window.playSound = function playSound(type) {
   initAudio();
-  if (!audioCtx || audioCtx.state !== "running") return;
+  if (!isAudioRunning()) return;
 
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -68,39 +122,25 @@ function playSound(type) {
     gain.gain.exponentialRampToValueAtTime(0.01, now + 1.0);
     osc.start(now);
     osc.stop(now + 1.5);
-  } else if (type === "secret") {
-    osc.type = "triangle";
-    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+  } else {
+    const config = LAYERED_SOUND_CONFIGS[type];
+    if (!config) return;
+
+    osc.type = config.oscillatorType;
+    config.frequencies.forEach((freq, i) => {
+      const startTime = now + i * config.interval;
       const s = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       s.connect(g);
       g.connect(audioCtx.destination);
-      s.frequency.setValueAtTime(freq, now + i * 0.3);
-      g.gain.setValueAtTime(0.07, now + i * 0.3);
-      g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.3 + 0.3);
-      s.start(now + i * 0.3);
-      s.stop(now + i * 0.3 + 0.3);
-    });
-  } else if (type === "restore") {
-    osc.type = "sine";
-    [220, 440, 880, 1760].forEach((freq, i) => {
-      const s = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      s.connect(g);
-      g.connect(audioCtx.destination);
-      s.frequency.setValueAtTime(freq, now + i * 0.05);
-      g.gain.setValueAtTime(0.1, now + i * 0.05);
-      g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.05 + 0.1);
-      s.start(now + i * 0.05);
-      s.stop(now + i * 0.05 + 0.1);
+      s.frequency.setValueAtTime(freq, startTime);
+      g.gain.setValueAtTime(config.volume, startTime);
+      g.gain.exponentialRampToValueAtTime(0.01, startTime + config.duration);
+      s.start(startTime);
+      s.stop(startTime + config.duration);
     });
   }
-}
-
-let unlockedEggs = JSON.parse(localStorage.getItem("unlockedEggs")) || [];
-let surpriseClickCount = 0;
-let matrixActive = false;
-let destructInterval;
+};
 
 function getRank(lvl) {
   const numericLevel = Number(lvl) || 0;
@@ -125,10 +165,6 @@ const consoleOutput = document.getElementById("matrix-console-output");
 const dragContainer = document.getElementById("matrix-console-container");
 const dragHeader = dragContainer.querySelector(".bg-green-500\\/10"); // Selects the header bar
 
-let isDragging = false;
-let offsetLeft = 0;
-let offsetTop = 0;
-
 dragHeader.addEventListener("mousedown", (e) => {
   // Prevent dragging when clicking the minimize/close buttons
   if (e.target.tagName === "BUTTON") return;
@@ -147,15 +183,12 @@ dragHeader.addEventListener("mousedown", (e) => {
 document.addEventListener("mousemove", (e) => {
   if (!isDragging) return;
 
-  // Calculate new position
   let x = e.clientX - offsetLeft;
   let y = e.clientY - offsetTop;
 
-  // Boundary Check (Optional: keeps it inside the screen)
   x = Math.max(0, Math.min(x, window.innerWidth - dragContainer.offsetWidth));
   y = Math.max(0, Math.min(y, window.innerHeight - dragContainer.offsetHeight));
 
-  // Apply position and remove Tailwind's 'bottom' and 'right' so they don't fight the 'top'/'left'
   dragContainer.style.bottom = "auto";
   dragContainer.style.right = "auto";
   dragContainer.style.left = `${x}px`;
@@ -167,8 +200,82 @@ document.addEventListener("mouseup", () => {
   dragHeader.style.cursor = "grab";
 });
 
+dragContainer.querySelectorAll(".resize-handle").forEach((handle) => {
+  handle.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    isResizing = true;
+
+    resizeDirection =
+      [...handle.classList]
+        .find((c) => c.startsWith("resize-handle-") && c !== "resize-handle")
+        ?.replace("resize-handle-", "") || "se";
+
+    const rect = dragContainer.getBoundingClientRect();
+    resizeStartX = e.clientX;
+    resizeStartY = e.clientY;
+    resizeStartWidth = rect.width;
+    resizeStartLeft = rect.left;
+    resizeStartTop = rect.top;
+    resizeStartOutputHeight = consoleOutput.offsetHeight;
+
+    dragContainer.style.bottom = "auto";
+    dragContainer.style.right = "auto";
+    dragContainer.style.left = `${rect.left}px`;
+    dragContainer.style.top = `${rect.top}px`;
+
+    dragContainer.classList.remove(
+      "transition-all",
+      "duration-300",
+      "ease-in-out",
+    );
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = handle.style.cursor;
+  });
+});
+
+document.addEventListener("mousemove", (e) => {
+  if (!isResizing) return;
+
+  const dx = e.clientX - resizeStartX;
+  const dy = e.clientY - resizeStartY;
+  const dir = resizeDirection;
+
+  if (dir.includes("e")) {
+    dragContainer.style.width = `${Math.max(MIN_CONSOLE_WIDTH, resizeStartWidth + dx)}px`;
+  }
+  if (dir.includes("w")) {
+    const newW = resizeStartWidth - dx;
+    if (newW >= MIN_CONSOLE_WIDTH) {
+      dragContainer.style.width = `${newW}px`;
+      dragContainer.style.left = `${resizeStartLeft + dx}px`;
+    }
+  }
+
+  if (dir.includes("s")) {
+    consoleOutput.style.height = `${Math.max(MIN_OUTPUT_HEIGHT, resizeStartOutputHeight + dy)}px`;
+  }
+  if (dir.includes("n")) {
+    const newH = resizeStartOutputHeight - dy;
+    if (newH >= MIN_OUTPUT_HEIGHT) {
+      consoleOutput.style.height = `${newH}px`;
+      dragContainer.style.top = `${resizeStartTop + dy}px`;
+    }
+  }
+});
+
+document.addEventListener("mouseup", () => {
+  if (!isResizing) return;
+  isResizing = false;
+  resizeDirection = "";
+  document.body.style.userSelect = "";
+  document.body.style.cursor = "";
+  dragContainer.classList.add("transition-all", "duration-300", "ease-in-out");
+});
+
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function minimizeConsole() {
-  // Toggles the height of the output area
   if (consoleOutput.style.display === "none") {
     consoleOutput.style.display = "block";
     consoleContainer.style.width = "20rem"; // w-80
@@ -178,11 +285,10 @@ function minimizeConsole() {
   }
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function maximizeConsole() {
-  // Toggles a full-screen-ish mode
   consoleContainer.classList.toggle("console-maximized");
 
-  // Adjust height when maximized
   if (consoleContainer.classList.contains("console-maximized")) {
     consoleOutput.style.height = "70vh";
     consoleOutput.style.display = "block";
@@ -210,23 +316,20 @@ function reopenConsole() {
   const container = document.getElementById("matrix-console-container");
   const reopenBtn = document.getElementById("reopen-console-btn");
 
-  // Show the console
   container.classList.remove("hidden");
 
-  // Trigger reflow for animation
   void container.offsetWidth;
 
   container.style.opacity = "1";
   container.style.transform = "translateY(0)";
 
-  // Hide the reopen button
   if (reopenBtn) reopenBtn.classList.add("hidden");
 }
 
 let isProcessingXP = false;
 
 // Ensure this is in the GLOBAL scope (not hidden inside another function)
-window.createFloatingXP = function (e) {
+window.createFloatingXP = (e) => {
   // Prevent "spam" firing from high-speed mouse movement
   if (isProcessingXP) return;
   isProcessingXP = true;
@@ -242,7 +345,7 @@ window.createFloatingXP = function (e) {
   // 2. Styling (Tailwind classes + Inline for positioning)
   popup.className =
     "fixed pointer-events-none z-[999] font-black text-sm tracking-tighter animate-xp-float";
-  popup.innerText = "+1 XP";
+  popup.innerText = `+${XP_MOUSE_HOVER} XP`;
 
   // 3. Get current Rank color for the "Pop"
   const rank = getRank(currentLevel);
@@ -256,32 +359,14 @@ window.createFloatingXP = function (e) {
 
   // 5. Award XP and update that "Newbie" header
   if (typeof addExperience === "function") {
-    addExperience(1);
+    addExperience(XP_MOUSE_HOVER);
   }
 
   // 6. Cleanup
   setTimeout(() => popup.remove(), 800);
 };
 
-// Re-attach listeners to your skill tags
-function attachSkillListeners() {
-  const skillTags = document.querySelectorAll(".skill-tag"); // Use your actual class name
-  skillTags.forEach((tag) => {
-    // Use 'mouseenter' for a clean single-pop on hover
-    tag.addEventListener("mouseenter", createXPPopup);
-  });
-}
-
-function unlockEgg(eggId) {
-  if (!unlockedEggs.includes(eggId)) {
-    unlockedEggs.push(eggId);
-    localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
-    playSound("levelUp");
-    showLevelUpNotification(unlockedEggs.length);
-    updateGameUI();
-  }
-}
-
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function handleLevelClick() {
   triggerSecretUnlock("badge_click");
 }
@@ -339,7 +424,9 @@ function applyTheme(theme) {
     "--accent",
     "--accent-light",
   ];
-  props.forEach((p) => html.style.removeProperty(p));
+  props.forEach((p) => {
+    html.style.removeProperty(p);
+  });
 
   if (theme === "dark") {
     html.classList.add("dark");
@@ -374,8 +461,9 @@ function applyTheme(theme) {
   updateThemeIcon(theme);
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function toggleTheme() {
-  playSound("click");
+  window.playSound("click");
   const current = localStorage.getItem("theme") || "light";
   const next =
     current === "light" ? "dark" : current === "dark" ? "random" : "light";
@@ -394,35 +482,88 @@ function updateThemeIcon(theme) {
 /**
  * 5. EASTER EGG LOGIC & TRIGGERS
  */
-function triggerForceSurge() {
-  if (isSurging) return; // Prevent overlapping surges
-
-  isSurging = true;
+function playForceSoundtrack(duration = 8000) {
   initAudio();
-  addExperience(1000);
+  if (!audioCtx) return;
 
-  // Reset after the animation duration (e.g., 1 second)
-  setTimeout(() => {
-    isSurging = false;
-  }, 10000);
+  // 1. Create a Master Compressor to prevent distortion
+  const compressor = audioCtx.createDynamicsCompressor();
+  compressor.threshold.setValueAtTime(-24, audioCtx.currentTime);
+  compressor.knee.setValueAtTime(40, audioCtx.currentTime);
+  compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+  compressor.attack.setValueAtTime(0, audioCtx.currentTime);
+  compressor.release.setValueAtTime(0.25, audioCtx.currentTime);
+  compressor.connect(audioCtx.destination);
+
+  const now = audioCtx.currentTime;
+  const masterGain = audioCtx.createGain();
+  masterGain.connect(compressor);
+
+  // Smooth volume swell
+  masterGain.gain.setValueAtTime(0, now);
+  masterGain.gain.linearRampToValueAtTime(0.6, now + 1.5);
+  masterGain.gain.setValueAtTime(0.6, now + duration / 1000 - 2);
+  masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration / 1000);
+
+  // Create the "Harmonic Stack" (Multiple notes for a rich sound)
+  [55, 110, 164.81].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = i === 0 ? "sawtooth" : "triangle"; // Mix textures
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Add a slight "wobble" (detune) for realism
+    osc.detune.setValueAtTime(i * 5, now);
+
+    osc.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + duration / 1000);
+  });
 }
 
+function triggerForceSurge() {
+  if (isSurging) return;
+  isSurging = true;
+
+  // 1. Audio
+  playForceSoundtrack(8000);
+
+  // 2. Add Overlay
+  const overlay = document.createElement("div");
+  overlay.className = "force-field-overlay";
+  document.body.appendChild(overlay);
+
+  // 3. Lightning Bolts (Flash every 1.5 seconds)
+  const flash = document.createElement("div");
+  flash.className = "lightning-flash";
+  document.body.appendChild(flash);
+
+  const boltInterval = setInterval(() => {
+    flash.style.animation = "none";
+    void flash.offsetWidth; // Reset animation
+    flash.style.animation = "bolt 0.4s ease-out";
+  }, 1800);
+
+  // 4. XP Logic
+  let currentXPAdded = 0;
+  const xpInt = setInterval(() => {
+    addExperience(XP_FORCE_SURGE_TICK);
+    currentXPAdded += XP_FORCE_SURGE_TICK;
+    if (currentXPAdded >= XP_FORCE_SURGE_TOTAL) clearInterval(xpInt);
+  }, 50);
+
+  // 5. Cleanup
+  setTimeout(() => {
+    clearInterval(boltInterval);
+    overlay.remove();
+    flash.remove();
+    isSurging = false;
+  }, 8000);
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function triggerMagicXP() {
   initAudio();
-  addExperience(50);
-}
-
-// Visual Effect for Level 101+
-function triggerForceEffects() {
-  const badge = document.getElementById("level-badge");
-  if (badge) {
-    badge.classList.add("force-glow");
-    // Remove after 2 seconds unless it's a persistent rank
-    setTimeout(() => badge.classList.remove("force-glow"), 5000);
-    console.log("Trigger Force Effects");
-  } else {
-    console.log("Badge not found");
-  }
+  addExperience(XP_MAGIC_BONUS);
 }
 
 function triggerSecretUnlock(type) {
@@ -442,25 +583,30 @@ function triggerSecretUnlock(type) {
 
   // 3. Only process XP and Save if it's the first time
   if (isNewUnlock) {
-    playSound("secret");
+    window.playSound("secret");
     // Update the array and save to localStorage
     unlockedEggs.push(eggId);
     localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
 
     // Assign XP based on difficulty
     if (type === "konami") {
-      addExperience(500); // Massive bonus for the long code
-    } else if (type === "gravity" || type === "matrix") {
-      addExperience(45); // 1 full level
+      addExperience(XP_KONAMI_SECRET);
+    } else if (type === "gravity") {
+      addExperience(XP_GRAVITY_SECRET);
     } else if (type === "pulse") {
-      addExperience(180); // 4 levels
+      addExperience(XP_PULSE_SECRET);
+    } else if (type === "footer_surge") {
+      addExperience(XP_FOOTER_SURGE);
+    } else if (type === "badge_click") {
+      addExperience(XP_BADGE_CLICK);
     } else {
-      addExperience(75); // 2 full levels
+      // matrix
+      addExperience(XP_MATRIX_SECRET);
     }
 
     console.log(`✨ Secret Unlocked: ${eggId}`);
   } else {
-    playSound("click");
+    window.playSound("click");
     console.log(`Secret ${eggId} already discovered. No extra XP granted.`);
   }
 }
@@ -511,11 +657,12 @@ window.addEventListener("keydown", (e) => {
   if (key === "d") {
     e.preventDefault();
 
-    const systemDash = document.getElementById("dev-tools"); // Adjust ID as needed
+    const systemDash = document.getElementById("dev-tools");
+    if (!systemDash) return;
     const isOpening = systemDash.classList.contains("hidden");
 
-    localStorage.setItem("devToolsVisible", !isOpening);
-    playSound(isOpening ? "secret" : "click");
+    localStorage.setItem("devToolsVisible", isOpening);
+    window.playSound(isOpening ? "secret" : "click");
 
     if (isOpening) {
       document
@@ -598,6 +745,12 @@ function activateGravityEffect() {
                     cursor: pointer;
                     box-shadow: 0 0 50px rgba(37, 99, 235, 0.8);
                 `;
+        btn.onclick = () => {
+          window.playSound("restore");
+          btn.innerHTML = "SYSTEM RESTORED";
+          btn.style.pointerEvents = "none";
+          setTimeout(() => window.location.reload(), 1000);
+        };
         document.body.appendChild(btn);
       }
     }, 1500);
@@ -629,7 +782,7 @@ function initMatrix() {
     ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#0F0";
-    ctx.font = fontSize + "px monospace";
+    ctx.font = `${fontSize}px monospace`;
 
     for (let i = 0; i < rainDrops.length; i++) {
       const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
@@ -673,10 +826,10 @@ function triggerBadgeLevelUp() {
   // 2. Secret Sound & Level Logic
   if (!hasTriggeredFirstLevel) {
     // Play your secret sound
-    playSound("secret");
+    window.playSound("secret");
 
     // Force a level up for the "first time" experience
-    addExperience(45); // Assuming 45 XP = 1 Level
+    addExperience(XP_PER_LEVEL);
 
     hasTriggeredFirstLevel = true;
 
@@ -690,7 +843,7 @@ function triggerBadgeLevelUp() {
 /**
  * 7. SELF DESTRUCT ENGINE
  */
-function startSelfDestruct() {
+window.startSelfDestruct = () => {
   const btn = document.getElementById("self-destruct-btn");
   const devPanel = document.getElementById("dev-tools");
 
@@ -767,8 +920,9 @@ function startSelfDestruct() {
   }, 1000);
 };
 
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function scrollToRandomUser() {
-  playSound("click");
+  window.playSound("click");
 
   surpriseClickCount++;
   if (surpriseClickCount >= 5) {
@@ -791,7 +945,7 @@ function scrollToRandomUser() {
   randomCard.scrollIntoView({ behavior: "smooth", block: "center" });
 
   setTimeout(() => {
-    playSound("levelUp");
+    window.playSound("levelUp");
     randomCard.classList.add("selected-fancy");
 
     // Inject the Tracing SVG
@@ -818,7 +972,7 @@ function scrollToRandomUser() {
 /**
  * UTILITY: SCREENSHOT MODE
  */
-function toggleScreenshotMode() {
+window.toggleScreenshotMode = () => {
   const devPanel = document.getElementById("dev-tools");
   const header = document.querySelector("header");
   const footer = document.querySelector("footer");
@@ -934,7 +1088,7 @@ document.addEventListener("keydown", (e) => {
 
 async function addExperience(amount) {
   // 1. Force strict numeric types to prevent "1" + "1" = "11"
-  let xpToAdd = Number(amount) || 0;
+  const xpToAdd = Number(amount) || 0;
   currentXP = Number(currentXP) || 0;
   currentLevel = Number(currentLevel) || 0;
   const XP_THRESHOLD = 45;
@@ -994,9 +1148,9 @@ function updateInventoryCounts(lvl) {
   // We use i <= lvl because currentLevel is the index reached
   for (let i = 0; i <= lvl; i++) {
     const levelEntry = LEVELS[i];
-    if (levelEntry && levelEntry.rarity) {
+    if (levelEntry?.rarity) {
       const r = levelEntry.rarity.toLowerCase();
-      if (counts.hasOwnProperty(r)) {
+      if (Object.hasOwn(counts, r)) {
         counts[r]++;
       }
     }
@@ -1124,8 +1278,31 @@ function initProfileTracker() {
   // Append it right after the span or inside the parent container
   headerSpan.parentElement.appendChild(statsContainer);
 
+  // 3. UI Update Logic
+  const refreshStats = () => {
+    const count = parseInt(localStorage.getItem("profile_view_count") || 0, 10);
+    statsContainer.innerHTML = `
+            <span style="letter-spacing: 1px;">VIEWS: ${count}</span>
+        `;
+  };
+
   // Initial render
-  refreshProfileStats();
+  refreshStats();
+
+  // 4. Listen for clicks on any "Profile" links
+  document.addEventListener("click", (e) => {
+    const targetLink = e.target.closest("a");
+
+    // Only increment if the link text contains "Profile"
+    if (targetLink?.textContent?.includes("Profile")) {
+      const currentCount = parseInt(
+        localStorage.getItem("profile_view_count") || 0,
+        10,
+      );
+      localStorage.setItem("profile_view_count", currentCount + 1);
+      refreshStats();
+    }
+  });
 }
 
 function initSkillXP() {
@@ -1136,7 +1313,7 @@ function initSkillXP() {
         .getElementById("dev-tools")
         ?.hasAttribute("data-lock");
       if (!isLocked) {
-        addExperience(1);
+        addExperience(XP_MOUSE_HOVER);
         createFloatingXP(e);
 
         // Fancy scale-up on hover
@@ -1169,11 +1346,12 @@ function addMaintenanceXP() {
   }
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function jumpToLevel() {
   const input = document.getElementById("jump-lvl");
   if (!input || input.value === "") return;
 
-  let targetLvl = parseInt(input.value);
+  let targetLvl = parseInt(input.value, 10);
 
   // Clamp between 0 and NUM_LEVELS
   targetLvl = Math.max(0, Math.min(NUM_LEVELS, targetLvl));
@@ -1193,6 +1371,7 @@ function jumpToLevel() {
   showLevelUpNotification(rank);
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function handleFooterDotClick() {
   // 1. Get the current list of unlocked eggs
   const rawEggs = localStorage.getItem("unlockedEggs") || "[]";
@@ -1201,20 +1380,21 @@ function handleFooterDotClick() {
   // 2. Exit if already unlocked
   if (unlockedEggs.includes("footer_surge")) return;
 
-  let clicks = parseInt(localStorage.getItem("footerDotClicks")) || 0;
+  let clicks = parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
   clicks++;
 
   const core = document.getElementById("footer-dot-core");
   const ping = document.getElementById("footer-dot-ping");
 
   if (clicks >= 10) {
-    // Trigger the main function
-    triggerForceSurge();
-
     // 3. Update the global unlockedEggs array
-    unlockedEggs.push("footer_surge");
-    localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
+    if (!unlockedEggs.includes("secret_footer_surge")) {
+      // Trigger the main function
+      triggerForceSurge();
 
+      unlockedEggs.push("secret_footer_surge");
+      localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
+    }
     // Cleanup temporary click counter
     localStorage.removeItem("footerDotClicks");
 
@@ -1243,160 +1423,52 @@ function finalizeFooterDot(core, ping) {
   document.getElementById("footer-surge-button").style.cursor = "default";
 }
 
-function copyToClipboard(text, el) {
-  navigator.clipboard.writeText(text);
-  const span = el.querySelector("span:last-child");
-  if (!span) return;
-
-  span.innerText = "Copied!";
-  setTimeout(() => {
-    span.innerText = "Copy";
-  }, 2000);
-}
-
-function handlePulseDotClick(dot) {
-  console.log("Easter egg triggered pulse egg active!");
-  dot.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], {
-    duration: 500,
-  });
-  triggerSecretUnlock("pulse");
-}
-
-function trackProfileLinkClick(target) {
-  const targetLink = target.closest("a");
-  if (!targetLink || !targetLink.textContent.includes("Profile")) return;
-
-  const currentCount = parseInt(
-    localStorage.getItem("profile_view_count") || 0,
-    10,
-  );
-  localStorage.setItem("profile_view_count", currentCount + 1);
-  refreshProfileStats();
-}
-
-const UI_CLICK_ACTIONS = {
-  "footer-dot": () => handleFooterDotClick(),
-  "unlock-secret": (el) => {
-    const secret = el.dataset.secret;
-    if (secret) triggerSecretUnlock(secret);
-  },
-  "surprise-user": () => scrollToRandomUser(),
-  "level-badge": () => {
-    handleLevelClick();
-    triggerBadgeLevelUp();
-  },
-  "toggle-theme": () => toggleTheme(),
-  "close-matrix": () => closeMatrix(),
-  "console-reopen": () => reopenConsole(),
-  "console-minimize": () => minimizeConsole(),
-  "console-maximize": () => maximizeConsole(),
-  "console-close": () => closeConsole(),
-  "add-xp": (el) => {
-    const amount = Number(el.dataset.xp) || 0;
-    const sound = el.dataset.sound;
-    addExperience(amount);
-    if (sound) playSound(sound);
-  },
-  "magic-xp": () => {
-    triggerMagicXP();
-    playSound("levelUp");
-  },
-  "screenshot-mode": () => toggleScreenshotMode(),
-  "jump-level": () => jumpToLevel(),
-  "self-destruct": () => startSelfDestruct(),
-  "reset-storage": () => {
-    localStorage.clear();
-    location.reload();
-  },
-  "repair-system": (el) => {
-    playSound("restore");
-    el.innerHTML = "SYSTEM RESTORED";
-    el.style.pointerEvents = "none";
-    setTimeout(() => window.location.reload(), 1000);
-  },
-  "copy-email": (el) => {
-    const email = el.dataset.email;
-    if (email) copyToClipboard(email, el);
-  },
-  "pulse-dot": (el) => handlePulseDotClick(el),
-};
-
-function triggerUIClickAction(trigger, event) {
-  const action = UI_CLICK_ACTIONS[trigger.dataset.action];
-  if (action) {
-    action(trigger, event);
-  }
-}
-
-function handleUIClick(e) {
-  trackProfileLinkClick(e.target);
-
-  const trigger = e.target.closest("[data-action]");
-  if (trigger) {
-    triggerUIClickAction(trigger, e);
-  }
-}
-
-function handleUIKeydown(e) {
-  if (e.key !== "Enter" && e.key !== " ") return;
-
-  const trigger = e.target.closest('[role="button"][data-action]');
-  if (!trigger) return;
-
-  e.preventDefault();
-  triggerUIClickAction(trigger, e);
-}
-
-let uiClicksBound = false;
-
-function initUIClickBindings() {
-  if (uiClicksBound) return;
-  uiClicksBound = true;
-
-  document.addEventListener("click", handleUIClick);
-  document.addEventListener("keydown", handleUIKeydown);
-}
-
 /**
  * INITIALIZATION
  */
-document.addEventListener("DOMContentLoaded", () => {
-  initUIClickBindings();
-  initSkillXP();
-
-  const unlockedEggs = JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
-  if (unlockedEggs.includes("footer_surge")) {
-    finalizeFooterDot(
-      document.getElementById("footer-dot-core"),
-      document.getElementById("footer-dot-ping"),
-    );
+(() => {
+  function initFooterSurgeState() {
+    if (unlockedEggs.includes("footer_surge")) {
+      finalizeFooterDot(
+        document.getElementById("footer-dot-core"),
+        document.getElementById("footer-dot-ping"),
+      );
+    }
   }
 
-  const devToolsVisible = localStorage.getItem("devToolsVisible") === "true";
-  const devPanel = document.getElementById("dev-tools");
+  function initConsoleState() {
+    const devToolsVisible = localStorage.getItem("devToolsVisible") === "true";
+    const devPanel = document.getElementById("dev-tools");
 
-  if (devToolsVisible && devPanel) {
-    devPanel.classList.remove("hidden");
+    if (devToolsVisible && devPanel) {
+      devPanel.classList.remove("hidden");
+    }
+
+    const container = document.getElementById("matrix-console-container");
+    const reopenBtn = document.getElementById("reopen-console-btn");
+
+    // Force closed state on load
+    if (container) {
+      container.classList.add("hidden");
+      container.style.opacity = "0";
+      container.style.transform = "translateY(20px)";
+    }
+
+    if (reopenBtn) {
+      reopenBtn.classList.remove("hidden");
+    }
   }
 
-  const container = document.getElementById("matrix-console-container");
-  const reopenBtn = document.getElementById("reopen-console-btn");
+  document.addEventListener("DOMContentLoaded", () => {
+    initSkillXP();
+    initFooterSurgeState();
+    initConsoleState();
+    initDotEasterEgg();
+    initSkillMining();
+    // Initialize the profile counter
+    initProfileTracker();
 
-  // Force closed state on load
-  if (container) {
-    container.classList.add("hidden");
-    container.style.opacity = "0";
-    container.style.transform = "translateY(20px)";
-  }
-
-  if (reopenBtn) {
-    reopenBtn.classList.remove("hidden");
-  }
-
-  initDotEasterEgg();
-  initSkillMining();
-  initProfileTracker();
-
-  applyTheme(localStorage.getItem("theme") || "light");
-  updateGameUI();
-});
+    applyTheme(localStorage.getItem("theme") || "light");
+    updateGameUI();
+  });
+})();

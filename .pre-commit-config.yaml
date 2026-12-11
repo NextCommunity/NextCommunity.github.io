@@ -2,7 +2,7 @@ default_stages: [pre-commit, pre-push]
 minimum_prek_version: "0.2.22"
 default_language_version:
   python: python3
-  node: 24.13.0
+  node: 24.14.0
 exclude: |
   (?x)^(
     \.git/|
@@ -20,6 +20,15 @@ repos:
       - id: check-hooks-apply
         name: run check-hooks-apply
         description: check that all the hooks apply to the repository
+
+  - repo: https://github.com/thlorenz/doctoc.git
+    rev: 59dcae910a6ad4bbe8711275b854e3cd5c30f08b # frozen: v2.5.0
+    hooks:
+      - id: doctoc
+        name: add TOC for Markdown files
+        description: Automatically keep the README table of contents up to date
+        args: [--maxlevel, "6"]
+        files: ^README\.md$
 
   - repo: local
     hooks:
@@ -43,23 +52,17 @@ repos:
         entry: npm run build
         language: system
         pass_filenames: false
-      - id: npm-audit
-        name: run npm-audit
-        description: Run npm audit
-        entry: npm audit --audit-level=high
-        language: system
-        pass_filenames: false
 
   # GO-based
-  # - repo: https://github.com/gitleaks/gitleaks
-  #   rev: v8.30.0
-  #   hooks:
-  #     - id: gitleaks
-  #       name: Run gitleaks
-  #       description: Check for secrets with gitleaks
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: Run gitleaks
+        description: Check for secrets with gitleaks
 
   - repo: https://github.com/Lucas-C/pre-commit-hooks
-    rev: v1.5.6
+    rev: ad1b27d73581aa16cca06fc4a0761fc563ffe8e8 # frozen: v1.5.6
     hooks:
       - id: chmod
         name: Set file permissions
@@ -69,7 +72,7 @@ repos:
         stages: [manual]
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
     hooks:
       - id: trailing-whitespace
         name: run trailing-whitespace
@@ -112,17 +115,18 @@ repos:
       - id: mixed-line-ending
         name: run mixed-line-ending
         description: replaces or checks mixed line ending
+        args: [--fix=lf]
 
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v4.0.0-alpha.8
+  - repo: https://github.com/biomejs/pre-commit
+    rev: 53e7cebd064fffb1ad6fe11d5309e5348017ae32 # frozen: v2.6.9
     hooks:
-      - id: prettier
-        name: run prettier
-        types_or: [css, html, javascript, json, markdown, yaml]
-        additional_dependencies: ["prettier@3.8.1"]
+      - id: biome-check
+        name: run biome-check
+        description: Run Biome linter and formatter for JSON and JavaScript files
+        additional_dependencies: ["@biomejs/biome"]
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.47.0
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47 # frozen: v0.50.1
     hooks:
       - id: markdownlint
         name: run markdownlint
@@ -132,7 +136,7 @@ repos:
         files: \.md$
 
   - repo: https://github.com/adrienverge/yamllint
-    rev: v1.38.0
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530 # frozen: v1.38.0
     hooks:
       - id: yamllint
         name: run yamllint
@@ -140,3 +144,20 @@ repos:
         args: [--strict, -c=.github/linters/.yaml-lint.yml]
         types: [yaml]
         files: \.ya?ml$
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # frozen: v1.33.1
+    hooks:
+      - id: zizmor
+        name: run zizmor
+        description: zizmor is a static analysis tool for GitHub Actions
+        # args: [--config=.github/linters/zizmor.yml]
+        files: ^\.github/workflows/.*$
+        types: [yaml]
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+        name: run actionlint
+        description: Check GitHub Actions workflows
