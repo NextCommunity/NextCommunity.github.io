@@ -488,20 +488,6 @@ function initDotEasterEgg() {
     this.style.transform = "scale(1)";
     this.classList.add("animate-pulse");
   };
-
-  // Define the click behavior (The Easter Egg)
-  dot.onclick = function () {
-    console.log("Easter egg triggered pulse egg active!");
-    // Example: Rotate the dot 360 degrees and change the text nearby
-    this.animate(
-      [{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }],
-      { duration: 500 },
-    );
-
-    // Bonus: You could trigger a custom event or reveal hidden content here
-    // document.body.classList.add("pulse-egg-active");
-    triggerSecretUnlock("pulse");
-  };
 }
 
 const konamiCode = [
@@ -594,6 +580,8 @@ function activateGravityEffect() {
       if (!document.getElementById("repair-btn")) {
         const btn = document.createElement("button");
         btn.id = "repair-btn";
+        btn.type = "button";
+        btn.dataset.action = "repair-system";
         btn.innerHTML = "REPAIR CORE SYSTEM";
         btn.style.cssText = `
                     position: fixed !important;
@@ -610,12 +598,6 @@ function activateGravityEffect() {
                     cursor: pointer;
                     box-shadow: 0 0 50px rgba(37, 99, 235, 0.8);
                 `;
-        btn.onclick = () => {
-          playSound("restore");
-          btn.innerHTML = "SYSTEM RESTORED";
-          btn.style.pointerEvents = "none";
-          setTimeout(() => window.location.reload(), 1000);
-        };
         document.body.appendChild(btn);
       }
     }, 1500);
@@ -705,15 +687,10 @@ function triggerBadgeLevelUp() {
   }
 }
 
-// Attach to the badge click
-document
-  .getElementById("level-badge")
-  .addEventListener("click", triggerBadgeLevelUp);
-
 /**
  * 7. SELF DESTRUCT ENGINE
  */
-window.startSelfDestruct = function () {
+function startSelfDestruct() {
   const btn = document.getElementById("self-destruct-btn");
   const devPanel = document.getElementById("dev-tools");
 
@@ -841,7 +818,7 @@ function scrollToRandomUser() {
 /**
  * UTILITY: SCREENSHOT MODE
  */
-window.toggleScreenshotMode = function () {
+function toggleScreenshotMode() {
   const devPanel = document.getElementById("dev-tools");
   const header = document.querySelector("header");
   const footer = document.querySelector("footer");
@@ -1118,6 +1095,16 @@ function initSkillMining() {
   });
 }
 
+function refreshProfileStats() {
+  const statsContainer = document.getElementById("profile-stats-display");
+  if (!statsContainer) return;
+
+  const count = parseInt(localStorage.getItem("profile_view_count") || 0, 10);
+  statsContainer.innerHTML = `
+            <span style="letter-spacing: 1px;">VIEWS: ${count}</span>
+        `;
+}
+
 /**
  * Tracks profile views via localStorage and updates the header.
  * Displays current view count and the associated level from the LEVELS array.
@@ -1137,30 +1124,8 @@ function initProfileTracker() {
   // Append it right after the span or inside the parent container
   headerSpan.parentElement.appendChild(statsContainer);
 
-  // 3. UI Update Logic
-  const refreshStats = () => {
-    const count = parseInt(localStorage.getItem("profile_view_count") || 0);
-    statsContainer.innerHTML = `
-            <span style="letter-spacing: 1px;">VIEWS: ${count}</span>
-        `;
-  };
-
   // Initial render
-  refreshStats();
-
-  // 4. Listen for clicks on any "Profile" links
-  document.addEventListener("click", (e) => {
-    const targetLink = e.target.closest("a");
-
-    // Only increment if the link text contains "Profile"
-    if (targetLink && targetLink.textContent.includes("Profile")) {
-      let currentCount = parseInt(
-        localStorage.getItem("profile_view_count") || 0,
-      );
-      localStorage.setItem("profile_view_count", currentCount + 1);
-      refreshStats();
-    }
-  });
+  refreshProfileStats();
 }
 
 function initSkillXP() {
@@ -1278,8 +1243,125 @@ function finalizeFooterDot(core, ping) {
   document.getElementById("footer-surge-button").style.cursor = "default";
 }
 
-// Re-initialize skills after Surprise scroll or any DOM changes
-window.addEventListener("DOMContentLoaded", () => {
+function copyToClipboard(text, el) {
+  navigator.clipboard.writeText(text);
+  const span = el.querySelector("span:last-child");
+  if (!span) return;
+
+  span.innerText = "Copied!";
+  setTimeout(() => {
+    span.innerText = "Copy";
+  }, 2000);
+}
+
+function handlePulseDotClick(dot) {
+  console.log("Easter egg triggered pulse egg active!");
+  dot.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], {
+    duration: 500,
+  });
+  triggerSecretUnlock("pulse");
+}
+
+function trackProfileLinkClick(target) {
+  const targetLink = target.closest("a");
+  if (!targetLink || !targetLink.textContent.includes("Profile")) return;
+
+  const currentCount = parseInt(
+    localStorage.getItem("profile_view_count") || 0,
+    10,
+  );
+  localStorage.setItem("profile_view_count", currentCount + 1);
+  refreshProfileStats();
+}
+
+const UI_CLICK_ACTIONS = {
+  "footer-dot": () => handleFooterDotClick(),
+  "unlock-secret": (el) => {
+    const secret = el.dataset.secret;
+    if (secret) triggerSecretUnlock(secret);
+  },
+  "surprise-user": () => scrollToRandomUser(),
+  "level-badge": () => {
+    handleLevelClick();
+    triggerBadgeLevelUp();
+  },
+  "toggle-theme": () => toggleTheme(),
+  "close-matrix": () => closeMatrix(),
+  "console-reopen": () => reopenConsole(),
+  "console-minimize": () => minimizeConsole(),
+  "console-maximize": () => maximizeConsole(),
+  "console-close": () => closeConsole(),
+  "add-xp": (el) => {
+    const amount = Number(el.dataset.xp) || 0;
+    const sound = el.dataset.sound;
+    addExperience(amount);
+    if (sound) playSound(sound);
+  },
+  "magic-xp": () => {
+    triggerMagicXP();
+    playSound("levelUp");
+  },
+  "screenshot-mode": () => toggleScreenshotMode(),
+  "jump-level": () => jumpToLevel(),
+  "self-destruct": () => startSelfDestruct(),
+  "reset-storage": () => {
+    localStorage.clear();
+    location.reload();
+  },
+  "repair-system": (el) => {
+    playSound("restore");
+    el.innerHTML = "SYSTEM RESTORED";
+    el.style.pointerEvents = "none";
+    setTimeout(() => window.location.reload(), 1000);
+  },
+  "copy-email": (el) => {
+    const email = el.dataset.email;
+    if (email) copyToClipboard(email, el);
+  },
+  "pulse-dot": (el) => handlePulseDotClick(el),
+};
+
+function triggerUIClickAction(trigger, event) {
+  const action = UI_CLICK_ACTIONS[trigger.dataset.action];
+  if (action) {
+    action(trigger, event);
+  }
+}
+
+function handleUIClick(e) {
+  trackProfileLinkClick(e.target);
+
+  const trigger = e.target.closest("[data-action]");
+  if (trigger) {
+    triggerUIClickAction(trigger, e);
+  }
+}
+
+function handleUIKeydown(e) {
+  if (e.key !== "Enter" && e.key !== " ") return;
+
+  const trigger = e.target.closest('[role="button"][data-action]');
+  if (!trigger) return;
+
+  e.preventDefault();
+  triggerUIClickAction(trigger, e);
+}
+
+let uiClicksBound = false;
+
+function initUIClickBindings() {
+  if (uiClicksBound) return;
+  uiClicksBound = true;
+
+  document.addEventListener("click", handleUIClick);
+  document.addEventListener("keydown", handleUIKeydown);
+}
+
+/**
+ * INITIALIZATION
+ */
+document.addEventListener("DOMContentLoaded", () => {
+  initUIClickBindings();
   initSkillXP();
 
   const unlockedEggs = JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
@@ -1289,16 +1371,9 @@ window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("footer-dot-ping"),
     );
   }
-});
 
-/**
- * INITIALIZATION
- */
-document.addEventListener("DOMContentLoaded", () => {
   const devToolsVisible = localStorage.getItem("devToolsVisible") === "true";
   const devPanel = document.getElementById("dev-tools");
-  // Add this to your initialization script
-  let skillHoverCount = 0;
 
   if (devToolsVisible && devPanel) {
     devPanel.classList.remove("hidden");
@@ -1320,7 +1395,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   initDotEasterEgg();
   initSkillMining();
-  // Initialize the profile counter
   initProfileTracker();
 
   applyTheme(localStorage.getItem("theme") || "light");

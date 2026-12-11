@@ -28,7 +28,7 @@
             </div>
 
             {% if email %}
-            <div class="flex items-center gap-3 group cursor-pointer" onclick="copyToClipboard('{{ email }}', this)">
+            <div class="flex items-center gap-3 group cursor-pointer" role="button" tabindex="0" data-action="copy-email" data-email="{{ email }}">
               <span class="text-lg">✉️</span>
               <span class="text-[var(--text-muted)] group-hover:text-accent truncate">{{ email }}</span>
               <span class="hidden group-hover:inline text-[10px] bg-accent text-white px-2 py-0.5 rounded">Copy</span>
@@ -94,15 +94,5 @@
   </main>
 
   {% include "footer.njk" %}
-
-  <script>
-    // Specific helper for the bio page email copy
-    function copyToClipboard(text, el) {
-      navigator.clipboard.writeText(text);
-      const span = el.querySelector('span:last-child');
-      span.innerText = 'Copied!';
-      setTimeout(() => span.innerText = 'Copy', 2000);
-    }
-  </script>
 </body>
 </html>

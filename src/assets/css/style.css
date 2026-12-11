@@ -267,16 +267,16 @@ html body #dev-tools[data-lock="true"] {
 }
 
 /* Console Neon Overrides */
-#dev-tools button[onclick*="matrix"] {
+#dev-tools button[data-secret="matrix"] {
   color: #00ff41 !important;
 }
-#dev-tools button[onclick*="konami"] {
+#dev-tools button[data-secret="konami"] {
   color: #ffcc00 !important;
 }
-#dev-tools button[onclick*="gravity"] {
+#dev-tools button[data-secret="gravity"] {
   color: #ff3333 !important;
 }
-#dev-tools button[onclick*="badge_click"] {
+#dev-tools button[data-secret="badge_click"] {
   color: #bc13fe !important;
 }
 
