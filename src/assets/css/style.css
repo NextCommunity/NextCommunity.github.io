@@ -286,10 +286,10 @@ html body #dev-tools[data-lock="true"] {
 #dev-tools button[data-secret="badge_click"] {
   color: #bc13fe !important;
 }
-#dev-tools button[onclick*="pulse"] {
+#dev-tools button[data-secret="pulse"] {
   color: #ff9500 !important;
 }
-#dev-tools button[onclick*="ForceSurge"] {
+#dev-tools button[data-action="force-surge"] {
   color: #00aaff !important;
 }
 
