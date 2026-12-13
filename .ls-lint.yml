@@ -1,9 +1,29 @@
 ls:
+  .dir: regex:[._]?[a-z0-9]+(-[a-z0-9]+)*
+  .config.js: kebab-case
+  .css: kebab-case
+  .ico: kebab-case
+  .jpeg: kebab-case
   .js: kebab-case
+  .json: kebab-case
+  .lock: kebab-case
   .md: regex:[A-Z][A-Z0-9]*(-[A-Z0-9]+)*
+  .njk: kebab-case
+  .png: kebab-case
+  .toml: kebab-case
+  .txt: kebab-case
+  .yaml: kebab-case
+  .yml: kebab-case
+
+  .github:
+    .yml: kebab-case | SCREAMING_SNAKE_CASE
+
+  src/users:
+    .yaml: regex:[A-Za-z0-9]+(-[A-Za-z0-9]+)*
 
 ignore:
   - .git
+  - .venv
   - node_modules
   - _site
   - vendor
