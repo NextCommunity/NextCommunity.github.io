@@ -1,3 +1,4 @@
+/* global LEVELS */
 // Variables
 let isResizing = false;
 let resizeDirection = "";
@@ -476,7 +477,8 @@ function toggleTheme() {
 function updateThemeIcon(theme) {
   const icon = document.getElementById("theme-icon");
   if (icon)
-    icon.textContent = theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
+    icon.textContent =
+      theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
 }
 
 /**
@@ -1062,7 +1064,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-async function addExperience(amount) {
+function addExperience(amount) {
   // 1. Force strict numeric types to prevent "1" + "1" = "11"
   const xpToAdd = Number(amount) || 0;
   currentXP = Number(currentXP) || 0;

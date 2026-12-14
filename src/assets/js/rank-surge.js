@@ -116,23 +116,26 @@
     }
   }
 
-  // Header chip par asli rank (level ke saath sync)
+  // Header chip (level ke saath sync)
+  function syncBadge(state, rank, animate) {
+    if (!state.badge) return;
+    state.badge.textContent = rank.emoji || "⚡";
+    state.badge.style.backgroundColor = rank.color;
+    state.badge.style.color = textOn(rank.color);
+    if (animate) roll(state.badge, 1.1);
+  }
+
+  function syncName(state, rank, animate) {
+    if (!state.nameEl) return;
+    state.nameEl.textContent = rank.name;
+    state.nameEl.style.color = rank.color;
+    if (animate) roll(state.nameEl);
+  }
+
   function syncHeader(state, rank, animate) {
     if (!rank?.name) return;
-    const emoji = rank.emoji || "⚡";
-
-    if (state.badge) {
-      state.badge.textContent = emoji;
-      state.badge.style.backgroundColor = rank.color;
-      state.badge.style.color = textOn(rank.color);
-      if (animate) roll(state.badge, 1.1);
-    }
-
-    if (state.nameEl) {
-      state.nameEl.textContent = rank.name;
-      state.nameEl.style.color = rank.color;
-      if (animate) roll(state.nameEl);
-    }
+    syncBadge(state, rank, animate);
+    syncName(state, rank, animate);
   }
 
   /* ---------------- DOM ---------------- */
@@ -244,21 +247,18 @@
 
   /* ---------------- Public API ---------------- */
 
-  function play(options) {
+  function normalizeOptions(options) {
     const opts = options ?? {};
-    const ranks = Array.isArray(opts.ranks) ? opts.ranks.filter(Boolean) : [];
+    return {
+      ranks: Array.isArray(opts.ranks) ? opts.ranks.filter(Boolean) : [],
+      onTick: typeof opts.onTick === "function" ? opts.onTick : null,
+      onResolve: typeof opts.onResolve === "function" ? opts.onResolve : null,
+      onDone: typeof opts.onDone === "function" ? opts.onDone : null,
+    };
+  }
 
-    stop();
-
-    if (!ranks.length) {
-      opts.onDone?.();
-      return;
-    }
-
-    const root = build();
-    document.body.appendChild(root);
-
-    const state = {
+  function createState(root, opts) {
+    return {
       root,
       pill: root.querySelector(".rs-pill"),
       pillWrap: root.querySelector(".rs-pill-wrap"),
@@ -267,14 +267,29 @@
       badge: document.getElementById("level-badge"),
       nameEl: document.getElementById("level-name"),
       header: document.querySelector("header"),
-      ranks,
-      onTick: typeof opts.onTick === "function" ? opts.onTick : null,
-      onResolve: typeof opts.onResolve === "function" ? opts.onResolve : null,
-      onDone: typeof opts.onDone === "function" ? opts.onDone : null,
+      ranks: opts.ranks,
+      onTick: opts.onTick,
+      onResolve: opts.onResolve,
+      onDone: opts.onDone,
       last: null,
       timers: [],
       finished: false,
     };
+  }
+
+  function play(options) {
+    const opts = normalizeOptions(options);
+    stop();
+
+    if (!opts.ranks.length) {
+      opts.onDone?.();
+      return;
+    }
+
+    const root = build();
+    document.body.appendChild(root);
+
+    const state = createState(root, opts);
     session = state;
 
     state.header?.classList.add("rs-lift");
