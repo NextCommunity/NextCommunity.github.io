@@ -33,7 +33,7 @@ const XP_PER_LEVEL = 45;
 
 // XP rewards for events and secrets
 const XP_MOUSE_HOVER = 1; // Base XP for mouse interactions
-const XP_FORCE_SURGE_TICK = 10; // XP per tick during Force Surge (ab use nahi hota, fallback ke liye)
+const _XP_FORCE_SURGE_TICK = 10; // XP per tick during Force Surge (ab use nahi hota, fallback ke liye)
 const XP_FORCE_SURGE_TOTAL = 1000; // Total XP from Force Surge event
 const XP_MAGIC_BONUS = 50; // Magic XP bonus
 const XP_MATRIX_SECRET = 75; // Matrix easter egg unlock
@@ -345,7 +345,7 @@ window.createFloatingXP = (e) => {
   // 2. Styling (Tailwind classes + Inline for positioning)
   popup.className =
     "fixed pointer-events-none z-[999] font-black text-sm tracking-tighter animate-xp-float";
-  popup.innerText = `+${XP_MOUSE_HOVER} XP`;
+  popup.textContent = `+${XP_MOUSE_HOVER} XP`;
 
   // 3. Get current Rank color for the "Pop"
   const rank = getRank(currentLevel);
@@ -430,7 +430,7 @@ function applyTheme(theme) {
 
   if (theme === "dark") {
     html.classList.add("dark");
-    if (heart) heart.innerText = "💜";
+    if (heart) heart.textContent = "💜";
   } else if (theme === "random") {
     const h = Math.floor(Math.random() * 360);
     // The "Secret Sauce": A second hue for accents (180 degrees away or +40)
@@ -452,10 +452,10 @@ function applyTheme(theme) {
 
     if (heart) {
       const symbols = ["💎", "🌈", "✨", "🔥", "🌀", "🧬"];
-      heart.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+      heart.textContent = symbols[Math.floor(Math.random() * symbols.length)];
     }
   } else {
-    if (heart) heart.innerText = "❤️";
+    if (heart) heart.textContent = "❤️";
   }
 
   updateThemeIcon(theme);
@@ -476,7 +476,7 @@ function toggleTheme() {
 function updateThemeIcon(theme) {
   const icon = document.getElementById("theme-icon");
   if (icon)
-    icon.innerText = theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
+    icon.textContent = theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
 }
 
 /**
@@ -489,13 +489,15 @@ function updateThemeIcon(theme) {
  * Sound force-surge.js (window.ForceSurgeFX.sound) se aata hai.
  * Yahan sirf rank cycle ke saath XP aur header sync hota hai.
  */
-window.triggerForceSurge = function () {
+window.triggerForceSurge = () => {
   if (isSurging) return;
   if (!window.RankSurgeFX) return;
   isSurging = true;
 
   // Purane level-up toasts band karo (safety)
-  document.querySelectorAll(".level-up-toast").forEach((el) => el.remove());
+  document.querySelectorAll(".level-up-toast").forEach((el) => {
+    el.remove();
+  });
 
   window.RankSurgeFX.play({
     // Ticker ke liye saare ranks
@@ -840,7 +842,7 @@ window.startSelfDestruct = () => {
     const progressBar = document.getElementById("destruct-bar");
     const statusText = document.getElementById("destruct-text");
 
-    if (timerDisplay) timerDisplay.innerText = `${timeLeft}s`;
+    if (timerDisplay) timerDisplay.textContent = `${timeLeft}s`;
 
     if (progressBar) {
       const percent = ((10 - timeLeft) / 10) * 100;
@@ -877,13 +879,13 @@ window.startSelfDestruct = () => {
           ? "rgba(239, 68, 68, 0.9)"
           : "rgba(15, 23, 42, 0.95)";
       devPanel.style.borderColor = "#ffffff";
-      if (statusText) statusText.innerText = "OVERHEAT_CRITICAL";
+      if (statusText) statusText.textContent = "OVERHEAT_CRITICAL";
     }
 
     if (timeLeft <= 0) {
       clearInterval(destructInterval);
       destructInterval = null;
-      if (timerDisplay) timerDisplay.innerText = "0s";
+      if (timerDisplay) timerDisplay.textContent = "0s";
 
       // Clean up and trigger the fall
       devPanel.style.backgroundColor = "rgba(15, 23, 42, 0.95)";
@@ -960,7 +962,7 @@ window.toggleScreenshotMode = () => {
   const toast = document.createElement("div");
   toast.style.cssText =
     "position:fixed; bottom:20px; left:50%; transform:translateX(-50%); color:var(--text-muted); font-family:monospace; font-size:10px; z-index:9999;";
-  toast.innerText = "SCREENSHOT MODE ACTIVE - RESTORING IN 5S";
+  toast.textContent = "SCREENSHOT MODE ACTIVE - RESTORING IN 5S";
   document.body.appendChild(toast);
 
   setTimeout(() => {
@@ -1144,7 +1146,7 @@ function updateInventoryCounts(lvl) {
 
   for (const [id, val] of Object.entries(elements)) {
     const el = document.getElementById(id);
-    if (el) el.innerText = val;
+    if (el) el.textContent = val;
   }
 }
 
@@ -1156,8 +1158,8 @@ function updateLevelUI(levelData) {
   const tooltipCard = document.getElementById("level-tooltip");
 
   // Update Text
-  tooltipDesc.innerText = levelData.description;
-  tooltipRarity.innerText = levelData.rarity;
+  tooltipDesc.textContent = levelData.description;
+  tooltipRarity.textContent = levelData.rarity;
 
   // Optional: Dynamic Color based on rarity
   const rarityColors = {
@@ -1189,25 +1191,25 @@ function updateGameUI() {
   // Update the Name and its Color
   const nameLabel = document.getElementById("level-name");
   if (nameLabel) {
-    nameLabel.innerText = rank.name;
+    nameLabel.textContent = rank.name;
     nameLabel.style.color = rank.color;
   }
 
   // Update the Badge
   const badge = document.getElementById("level-badge");
   if (badge) {
-    badge.innerText = rank.emoji;
+    badge.textContent = rank.emoji;
     badge.style.backgroundColor = rank.color;
     // Set contrast text color for the emoji/background
     badge.style.color = getContrastYIQ(rank.color);
   }
 
   if (document.getElementById("level-number")) {
-    document.getElementById("level-number").innerText = lvl.toString();
+    document.getElementById("level-number").textContent = lvl.toString();
   }
 
   if (document.getElementById("total-xp-display")) {
-    document.getElementById("total-xp-display").innerText =
+    document.getElementById("total-xp-display").textContent =
       `${currentXP} / ${XP_PER_LEVEL}`;
   }
   renderXP(currentXP);
