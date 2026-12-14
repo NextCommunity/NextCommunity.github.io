@@ -995,16 +995,17 @@ function renderXP(value) {
   // console.log(`XP: ${currentXPNum}, Percent: ${percentage}%`);
 }
 
-function showLevelUpToast(rank) {
-  if (isSurging) return;
+// Level-up toast (IIFE: local scope, sirf window par expose)
+(() => {
+  window.showLevelUpToast = (rank) => {
+    if (isSurging) return;
 
-  // 1. Create the container
-  const toast = document.createElement("div");
-  toast.className = "level-up-toast";
+    // 1. Create the container
+    const toast = document.createElement("div");
+    toast.className = "level-up-toast";
 
-  // 2. Build the inner content
-  // We use the rank color for the name and emoji to make it feel custom
-  toast.innerHTML = `
+    // 2. Build the inner content
+    toast.innerHTML = `
         <div class="toast-content">
             <span class="toast-emoji">${rank.emoji}</span>
             <div class="toast-text">
@@ -1014,14 +1015,15 @@ function showLevelUpToast(rank) {
         </div>
     `;
 
-  document.body.appendChild(toast);
+    document.body.appendChild(toast);
 
-  // 3. Auto-remove after animation
-  setTimeout(() => {
-    toast.classList.add("fade-out");
-    setTimeout(() => toast.remove(), 500);
-  }, 2500);
-}
+    // 3. Auto-remove after animation
+    setTimeout(() => {
+      toast.classList.add("fade-out");
+      setTimeout(() => toast.remove(), 500);
+    }, 2500);
+  };
+})();
 
 function matrixConsoleLog(level) {
   const rank = getRank(level);
@@ -1063,52 +1065,49 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-function addExperience(amount) {
-  // 1. Force strict numeric types to prevent "1" + "1" = "11"
-  const xpToAdd = Number(amount) || 0;
-  currentXP = Number(currentXP) || 0;
-  currentLevel = Number(currentLevel) || 0;
-  const XP_THRESHOLD = 45;
+// Experience + level-up (IIFE: helpers local, sirf window par expose)
+(() => {
+  const toNumber = (value) => Number(value) || 0;
 
-  // 2. Add the new XP
-  currentXP += xpToAdd;
+  const triggerLevelUpEffects = (level) => {
+    window.showLevelUpToast(getRank(level));
+    matrixConsoleLog(level);
 
-  // 3. Process Level Ups one by one
-  // Using a while loop ensures that if you gain 100 XP,
-  // it processes Level 1, then Level 2, with the remainder left over.
-  while (currentXP >= XP_THRESHOLD && currentLevel < NUM_LEVELS) {
-    currentXP -= XP_THRESHOLD;
-    currentLevel++;
-    // 1. Trigger the Visual Toast (Top of screen)
-    if (typeof showLevelUpToast === "function") {
-      showLevelUpToast(getRank(currentLevel));
-    }
-
-    // 2. Trigger the "Matrix" Console Log
-    matrixConsoleLog(currentLevel);
-
-    // --- THE POPUP TRIGGER ---
+    // Badge pop: animation dobara chalane ke liye reflow zaroori hai
     const badge = document.getElementById("level-badge");
     if (badge) {
-      // Remove the class if it exists (to reset animation)
       badge.classList.remove("animate-badge-pop");
-      // Trigger a "reflow" (magic trick to allow re-animation)
       void badge.offsetWidth;
-      // Re-add the class
       badge.classList.add("animate-badge-pop");
     }
-    // --------------------------
+  };
 
-    console.log(`Leveled Up to ${currentLevel}!`);
-  }
+  window.addExperience = (amount) => {
+    const XP_THRESHOLD = 45;
 
-  // 4. Persistence: Save clean numbers
-  localStorage.setItem("userLevel", currentLevel.toString());
-  localStorage.setItem("userXP", currentXP.toString());
+    // Strict numbers: "1" + "1" = "11" wali bug se bachne ke liye
+    currentXP = toNumber(currentXP) + toNumber(amount);
+    currentLevel = toNumber(currentLevel);
 
-  // 5. Update UI
-  updateGameUI();
-}
+    while (currentXP >= XP_THRESHOLD && currentLevel < NUM_LEVELS) {
+      currentXP -= XP_THRESHOLD;
+      currentLevel++;
+      triggerLevelUpEffects(currentLevel);
+      console.log(`Leveled Up to ${currentLevel}!`);
+    }
+
+    // Max level par XP cap (overflow na ho)
+    if (currentLevel >= NUM_LEVELS) {
+      currentXP = Math.min(currentXP, XP_PER_LEVEL);
+    }
+
+    // Persistence
+    localStorage.setItem("userLevel", currentLevel.toString());
+    localStorage.setItem("userXP", currentXP.toString());
+
+    updateGameUI();
+  };
+})();
 
 function updateInventoryCounts(lvl) {
   // Initialize counts
@@ -1341,12 +1340,10 @@ function jumpToLevel() {
 
 // biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function handleFooterDotClick() {
-  // 1. Get the current list of unlocked eggs
-  const rawEggs = localStorage.getItem("unlockedEggs") || "[]";
-  const unlockedEggs = JSON.parse(rawEggs);
+  // Local naam storedEggs: upar wale global unlockedEggs se shadow nahi hoga
+  const storedEggs = JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
 
-  // 2. Exit if already unlocked
-  if (unlockedEggs.includes("footer_surge")) return;
+  if (storedEggs.includes("footer_surge")) return;
 
   let clicks = parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
   clicks++;
@@ -1355,17 +1352,14 @@ function handleFooterDotClick() {
   const ping = document.getElementById("footer-dot-ping");
 
   if (clicks >= 10) {
-    // 3. Update the global unlockedEggs array
-    if (!unlockedEggs.includes("secret_footer_surge")) {
-      // Trigger the main function
+    if (!storedEggs.includes("secret_footer_surge")) {
       window.triggerForceSurge();
 
-      unlockedEggs.push("secret_footer_surge");
-      localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
+      storedEggs.push("secret_footer_surge");
+      localStorage.setItem("unlockedEggs", JSON.stringify(storedEggs));
     }
-    // Cleanup temporary click counter
-    localStorage.removeItem("footerDotClicks");
 
+    localStorage.removeItem("footerDotClicks");
     finalizeFooterDot(core, ping);
   } else {
     updateFooterDotVisuals(clicks, core, ping);
