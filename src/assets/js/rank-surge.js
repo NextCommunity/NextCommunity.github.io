@@ -247,13 +247,21 @@
 
   /* ---------------- Public API ---------------- */
 
+  function filterRanks(ranks) {
+    return Array.isArray(ranks) ? ranks.filter(Boolean) : [];
+  }
+
+  function asCallback(fn) {
+    return typeof fn === "function" ? fn : null;
+  }
+
   function normalizeOptions(options) {
     const opts = options ?? {};
     return {
-      ranks: Array.isArray(opts.ranks) ? opts.ranks.filter(Boolean) : [],
-      onTick: typeof opts.onTick === "function" ? opts.onTick : null,
-      onResolve: typeof opts.onResolve === "function" ? opts.onResolve : null,
-      onDone: typeof opts.onDone === "function" ? opts.onDone : null,
+      ranks: filterRanks(opts.ranks),
+      onTick: asCallback(opts.onTick),
+      onResolve: asCallback(opts.onResolve),
+      onDone: asCallback(opts.onDone),
     };
   }
 
