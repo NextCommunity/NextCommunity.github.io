@@ -1,4 +1,4 @@
-/* global LEVELS */
+/* global LEVELS, addExperience, showLevelUpToast */
 // Variables
 let isResizing = false;
 let resizeDirection = "";
@@ -1093,7 +1093,6 @@ document.addEventListener("keydown", (e) => {
       currentXP -= XP_THRESHOLD;
       currentLevel++;
       triggerLevelUpEffects(currentLevel);
-      console.log(`Leveled Up to ${currentLevel}!`);
     }
 
     // Max level par XP cap (overflow na ho)
