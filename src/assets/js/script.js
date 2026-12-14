@@ -33,7 +33,7 @@ const XP_PER_LEVEL = 45;
 
 // XP rewards for events and secrets
 const XP_MOUSE_HOVER = 1; // Base XP for mouse interactions
-const XP_FORCE_SURGE_TICK = 10; // XP per tick during Force Surge
+const XP_FORCE_SURGE_TICK = 10; // XP per tick during Force Surge (ab use nahi hota, fallback ke liye)
 const XP_FORCE_SURGE_TOTAL = 1000; // Total XP from Force Surge event
 const XP_MAGIC_BONUS = 50; // Magic XP bonus
 const XP_MATRIX_SECRET = 75; // Matrix easter egg unlock
@@ -482,83 +482,38 @@ function updateThemeIcon(theme) {
 /**
  * 5. EASTER EGG LOGIC & TRIGGERS
  */
-function playForceSoundtrack(duration = 8000) {
-  initAudio();
-  if (!audioCtx) return;
 
-  // 1. Create a Master Compressor to prevent distortion
-  const compressor = audioCtx.createDynamicsCompressor();
-  compressor.threshold.setValueAtTime(-24, audioCtx.currentTime);
-  compressor.knee.setValueAtTime(40, audioCtx.currentTime);
-  compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
-  compressor.attack.setValueAtTime(0, audioCtx.currentTime);
-  compressor.release.setValueAtTime(0.25, audioCtx.currentTime);
-  compressor.connect(audioCtx.destination);
-
-  const now = audioCtx.currentTime;
-  const masterGain = audioCtx.createGain();
-  masterGain.connect(compressor);
-
-  // Smooth volume swell
-  masterGain.gain.setValueAtTime(0, now);
-  masterGain.gain.linearRampToValueAtTime(0.6, now + 1.5);
-  masterGain.gain.setValueAtTime(0.6, now + duration / 1000 - 2);
-  masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration / 1000);
-
-  // Create the "Harmonic Stack" (Multiple notes for a rich sound)
-  [55, 110, 164.81].forEach((freq, i) => {
-    const osc = audioCtx.createOscillator();
-    osc.type = i === 0 ? "sawtooth" : "triangle"; // Mix textures
-    osc.frequency.setValueAtTime(freq, now);
-
-    // Add a slight "wobble" (detune) for realism
-    osc.detune.setValueAtTime(i * 5, now);
-
-    osc.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + duration / 1000);
-  });
-}
-
-function triggerForceSurge() {
+/**
+ * FORCE SURGE
+ * Visual (blur, haze, pill, ticker) rank-surge.js handle karta hai.
+ * Sound force-surge.js (window.ForceSurgeFX.sound) se aata hai.
+ * Yahan sirf rank cycle ke saath XP aur header sync hota hai.
+ */
+window.triggerForceSurge = function () {
   if (isSurging) return;
+  if (!window.RankSurgeFX) return;
   isSurging = true;
 
-  // 1. Audio
-  playForceSoundtrack(8000);
+  // Purane level-up toasts band karo (safety)
+  document.querySelectorAll(".level-up-toast").forEach((el) => el.remove());
 
-  // 2. Add Overlay
-  const overlay = document.createElement("div");
-  overlay.className = "force-field-overlay";
-  document.body.appendChild(overlay);
+  window.RankSurgeFX.play({
+    // Ticker ke liye saare ranks
+    ranks: LEVELS,
 
-  // 3. Lightning Bolts (Flash every 1.5 seconds)
-  const flash = document.createElement("div");
-  flash.className = "lightning-flash";
-  document.body.appendChild(flash);
+    // Cycle khatam hone par: XP ek baar add, aur asli rank return
+    onResolve: () => {
+      addExperience(XP_FORCE_SURGE_TOTAL);
+      return getRank(currentLevel);
+    },
 
-  const boltInterval = setInterval(() => {
-    flash.style.animation = "none";
-    void flash.offsetWidth; // Reset animation
-    flash.style.animation = "bolt 0.4s ease-out";
-  }, 1800);
-
-  // 4. XP Logic
-  let currentXPAdded = 0;
-  const xpInt = setInterval(() => {
-    addExperience(XP_FORCE_SURGE_TICK);
-    currentXPAdded += XP_FORCE_SURGE_TICK;
-    if (currentXPAdded >= XP_FORCE_SURGE_TOTAL) clearInterval(xpInt);
-  }, 50);
-
-  // 5. Cleanup
-  setTimeout(() => {
-    clearInterval(boltInterval);
-    overlay.remove();
-    flash.remove();
-    isSurging = false;
-  }, 8000);
-}
+    // Effect khatam: header ko final state par sync karo, flag reset
+    onDone: () => {
+      isSurging = false;
+      updateGameUI();
+    },
+  });
+};
 
 // biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function triggerMagicXP() {
@@ -1038,6 +993,8 @@ function renderXP(value) {
 }
 
 function showLevelUpToast(rank) {
+  if (isSurging) return;
+
   // 1. Create the container
   const toast = document.createElement("div");
   toast.className = "level-up-toast";
@@ -1141,6 +1098,7 @@ async function addExperience(amount) {
 
     console.log(`Leveled Up to ${currentLevel}!`);
   }
+
   // 4. Persistence: Save clean numbers
   localStorage.setItem("userLevel", currentLevel.toString());
   localStorage.setItem("userXP", currentXP.toString());
@@ -1397,7 +1355,7 @@ function handleFooterDotClick() {
     // 3. Update the global unlockedEggs array
     if (!unlockedEggs.includes("secret_footer_surge")) {
       // Trigger the main function
-      triggerForceSurge();
+      window.triggerForceSurge();
 
       unlockedEggs.push("secret_footer_surge");
       localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
