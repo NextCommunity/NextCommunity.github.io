@@ -1,4 +1,4 @@
-/* global LEVELS, addExperience, showLevelUpToast */
+/* global LEVELS, addExperience */
 // Variables
 let isResizing = false;
 let resizeDirection = "";
@@ -1337,34 +1337,36 @@ function jumpToLevel() {
   showLevelUpNotification(rank);
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
-function handleFooterDotClick() {
-  // Local naam storedEggs: upar wale global unlockedEggs se shadow nahi hoga
-  const storedEggs = JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
+// Footer dot click (IIFE: local scope, sirf window par expose)
+(() => {
+  window.handleFooterDotClick = () => {
+    // Local naam storedEggs: upar wale global unlockedEggs se shadow nahi hoga
+    const storedEggs = JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
 
-  if (storedEggs.includes("footer_surge")) return;
+    if (storedEggs.includes("footer_surge")) return;
 
-  let clicks = parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
-  clicks++;
+    let clicks = parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
+    clicks++;
 
-  const core = document.getElementById("footer-dot-core");
-  const ping = document.getElementById("footer-dot-ping");
+    const core = document.getElementById("footer-dot-core");
+    const ping = document.getElementById("footer-dot-ping");
 
-  if (clicks >= 10) {
-    if (!storedEggs.includes("secret_footer_surge")) {
-      window.triggerForceSurge();
+    if (clicks >= 10) {
+      if (!storedEggs.includes("secret_footer_surge")) {
+        window.triggerForceSurge();
 
-      storedEggs.push("secret_footer_surge");
-      localStorage.setItem("unlockedEggs", JSON.stringify(storedEggs));
+        storedEggs.push("secret_footer_surge");
+        localStorage.setItem("unlockedEggs", JSON.stringify(storedEggs));
+      }
+
+      localStorage.removeItem("footerDotClicks");
+      finalizeFooterDot(core, ping);
+    } else {
+      updateFooterDotVisuals(clicks, core, ping);
+      localStorage.setItem("footerDotClicks", clicks);
     }
-
-    localStorage.removeItem("footerDotClicks");
-    finalizeFooterDot(core, ping);
-  } else {
-    updateFooterDotVisuals(clicks, core, ping);
-    localStorage.setItem("footerDotClicks", clicks);
-  }
-}
+  };
+})();
 
 function updateFooterDotVisuals(count, core, ping) {
   if (count >= 4 && count < 8) {
