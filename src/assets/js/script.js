@@ -477,8 +477,7 @@ function toggleTheme() {
 function updateThemeIcon(theme) {
   const icon = document.getElementById("theme-icon");
   if (icon)
-    icon.textContent =
-      theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
+    icon.textContent = theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
 }
 
 /**
