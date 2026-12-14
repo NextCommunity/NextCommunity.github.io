@@ -1339,32 +1339,40 @@ function jumpToLevel() {
 
 // Footer dot click (IIFE: local scope, sirf window par expose)
 (() => {
+  const FOOTER_DOT_TARGET = 10;
+
+  const readStoredEggs = () =>
+    JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
+
+  const readFooterClicks = () =>
+    parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
+
+  const unlockFooterSurge = (storedEggs) => {
+    if (storedEggs.includes("secret_footer_surge")) return;
+
+    window.triggerForceSurge();
+    storedEggs.push("secret_footer_surge");
+    localStorage.setItem("unlockedEggs", JSON.stringify(storedEggs));
+  };
+
   window.handleFooterDotClick = () => {
     // Local naam storedEggs: upar wale global unlockedEggs se shadow nahi hoga
-    const storedEggs = JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
-
+    const storedEggs = readStoredEggs();
     if (storedEggs.includes("footer_surge")) return;
 
-    let clicks = parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
-    clicks++;
-
+    const clicks = readFooterClicks() + 1;
     const core = document.getElementById("footer-dot-core");
     const ping = document.getElementById("footer-dot-ping");
 
-    if (clicks >= 10) {
-      if (!storedEggs.includes("secret_footer_surge")) {
-        window.triggerForceSurge();
-
-        storedEggs.push("secret_footer_surge");
-        localStorage.setItem("unlockedEggs", JSON.stringify(storedEggs));
-      }
-
+    if (clicks >= FOOTER_DOT_TARGET) {
+      unlockFooterSurge(storedEggs);
       localStorage.removeItem("footerDotClicks");
       finalizeFooterDot(core, ping);
-    } else {
-      updateFooterDotVisuals(clicks, core, ping);
-      localStorage.setItem("footerDotClicks", clicks);
+      return;
     }
+
+    updateFooterDotVisuals(clicks, core, ping);
+    localStorage.setItem("footerDotClicks", clicks);
   };
 })();
 
