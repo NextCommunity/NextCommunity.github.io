@@ -1,3 +1,4 @@
+/* global LEVELS, addExperience */
 // Variables
 let isResizing = false;
 let resizeDirection = "";
@@ -33,7 +34,7 @@ const XP_PER_LEVEL = 45;
 
 // XP rewards for events and secrets
 const XP_MOUSE_HOVER = 1; // Base XP for mouse interactions
-const XP_FORCE_SURGE_TICK = 10; // XP per tick during Force Surge
+const _XP_FORCE_SURGE_TICK = 10; // XP per tick during Force Surge (ab use nahi hota, fallback ke liye)
 const XP_FORCE_SURGE_TOTAL = 1000; // Total XP from Force Surge event
 const XP_MAGIC_BONUS = 50; // Magic XP bonus
 const XP_MATRIX_SECRET = 75; // Matrix easter egg unlock
@@ -345,7 +346,7 @@ window.createFloatingXP = (e) => {
   // 2. Styling (Tailwind classes + Inline for positioning)
   popup.className =
     "fixed pointer-events-none z-[999] font-black text-sm tracking-tighter animate-xp-float";
-  popup.innerText = `+${XP_MOUSE_HOVER} XP`;
+  popup.textContent = `+${XP_MOUSE_HOVER} XP`;
 
   // 3. Get current Rank color for the "Pop"
   const rank = getRank(currentLevel);
@@ -430,7 +431,7 @@ function applyTheme(theme) {
 
   if (theme === "dark") {
     html.classList.add("dark");
-    if (heart) heart.innerText = "💜";
+    if (heart) heart.textContent = "💜";
   } else if (theme === "random") {
     const h = Math.floor(Math.random() * 360);
     // The "Secret Sauce": A second hue for accents (180 degrees away or +40)
@@ -452,10 +453,10 @@ function applyTheme(theme) {
 
     if (heart) {
       const symbols = ["💎", "🌈", "✨", "🔥", "🌀", "🧬"];
-      heart.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+      heart.textContent = symbols[Math.floor(Math.random() * symbols.length)];
     }
   } else {
-    if (heart) heart.innerText = "❤️";
+    if (heart) heart.textContent = "❤️";
   }
 
   updateThemeIcon(theme);
@@ -476,89 +477,46 @@ function toggleTheme() {
 function updateThemeIcon(theme) {
   const icon = document.getElementById("theme-icon");
   if (icon)
-    icon.innerText = theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
+    icon.textContent = theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
 }
 
 /**
  * 5. EASTER EGG LOGIC & TRIGGERS
  */
-function playForceSoundtrack(duration = 8000) {
-  initAudio();
-  if (!audioCtx) return;
 
-  // 1. Create a Master Compressor to prevent distortion
-  const compressor = audioCtx.createDynamicsCompressor();
-  compressor.threshold.setValueAtTime(-24, audioCtx.currentTime);
-  compressor.knee.setValueAtTime(40, audioCtx.currentTime);
-  compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
-  compressor.attack.setValueAtTime(0, audioCtx.currentTime);
-  compressor.release.setValueAtTime(0.25, audioCtx.currentTime);
-  compressor.connect(audioCtx.destination);
-
-  const now = audioCtx.currentTime;
-  const masterGain = audioCtx.createGain();
-  masterGain.connect(compressor);
-
-  // Smooth volume swell
-  masterGain.gain.setValueAtTime(0, now);
-  masterGain.gain.linearRampToValueAtTime(0.6, now + 1.5);
-  masterGain.gain.setValueAtTime(0.6, now + duration / 1000 - 2);
-  masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration / 1000);
-
-  // Create the "Harmonic Stack" (Multiple notes for a rich sound)
-  [55, 110, 164.81].forEach((freq, i) => {
-    const osc = audioCtx.createOscillator();
-    osc.type = i === 0 ? "sawtooth" : "triangle"; // Mix textures
-    osc.frequency.setValueAtTime(freq, now);
-
-    // Add a slight "wobble" (detune) for realism
-    osc.detune.setValueAtTime(i * 5, now);
-
-    osc.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + duration / 1000);
-  });
-}
-
-function triggerForceSurge() {
+/**
+ * FORCE SURGE
+ * Visual (blur, haze, pill, ticker) rank-surge.js handle karta hai.
+ * Sound force-surge.js (window.ForceSurgeFX.sound) se aata hai.
+ * Yahan sirf rank cycle ke saath XP aur header sync hota hai.
+ */
+window.triggerForceSurge = () => {
   if (isSurging) return;
+  if (!window.RankSurgeFX) return;
   isSurging = true;
 
-  // 1. Audio
-  playForceSoundtrack(8000);
+  // Purane level-up toasts band karo (safety)
+  document.querySelectorAll(".level-up-toast").forEach((el) => {
+    el.remove();
+  });
 
-  // 2. Add Overlay
-  const overlay = document.createElement("div");
-  overlay.className = "force-field-overlay";
-  document.body.appendChild(overlay);
+  window.RankSurgeFX.play({
+    // Ticker ke liye saare ranks
+    ranks: LEVELS,
 
-  // 3. Lightning Bolts (Flash every 1.5 seconds)
-  const flash = document.createElement("div");
-  flash.className = "lightning-flash";
-  document.body.appendChild(flash);
+    // Cycle khatam hone par: XP ek baar add, aur asli rank return
+    onResolve: () => {
+      addExperience(XP_FORCE_SURGE_TOTAL);
+      return getRank(currentLevel);
+    },
 
-  const boltInterval = setInterval(() => {
-    flash.style.animation = "none";
-    void flash.offsetWidth; // Reset animation
-    flash.style.animation = "bolt 0.4s ease-out";
-  }, 1800);
-
-  // 4. XP Logic
-  let currentXPAdded = 0;
-  const xpInt = setInterval(() => {
-    addExperience(XP_FORCE_SURGE_TICK);
-    currentXPAdded += XP_FORCE_SURGE_TICK;
-    if (currentXPAdded >= XP_FORCE_SURGE_TOTAL) clearInterval(xpInt);
-  }, 50);
-
-  // 5. Cleanup
-  setTimeout(() => {
-    clearInterval(boltInterval);
-    overlay.remove();
-    flash.remove();
-    isSurging = false;
-  }, 8000);
-}
+    // Effect khatam: header ko final state par sync karo, flag reset
+    onDone: () => {
+      isSurging = false;
+      updateGameUI();
+    },
+  });
+};
 
 // biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function triggerMagicXP() {
@@ -885,7 +843,7 @@ window.startSelfDestruct = () => {
     const progressBar = document.getElementById("destruct-bar");
     const statusText = document.getElementById("destruct-text");
 
-    if (timerDisplay) timerDisplay.innerText = `${timeLeft}s`;
+    if (timerDisplay) timerDisplay.textContent = `${timeLeft}s`;
 
     if (progressBar) {
       const percent = ((10 - timeLeft) / 10) * 100;
@@ -922,13 +880,13 @@ window.startSelfDestruct = () => {
           ? "rgba(239, 68, 68, 0.9)"
           : "rgba(15, 23, 42, 0.95)";
       devPanel.style.borderColor = "#ffffff";
-      if (statusText) statusText.innerText = "OVERHEAT_CRITICAL";
+      if (statusText) statusText.textContent = "OVERHEAT_CRITICAL";
     }
 
     if (timeLeft <= 0) {
       clearInterval(destructInterval);
       destructInterval = null;
-      if (timerDisplay) timerDisplay.innerText = "0s";
+      if (timerDisplay) timerDisplay.textContent = "0s";
 
       // Clean up and trigger the fall
       devPanel.style.backgroundColor = "rgba(15, 23, 42, 0.95)";
@@ -1005,7 +963,7 @@ window.toggleScreenshotMode = () => {
   const toast = document.createElement("div");
   toast.style.cssText =
     "position:fixed; bottom:20px; left:50%; transform:translateX(-50%); color:var(--text-muted); font-family:monospace; font-size:10px; z-index:9999;";
-  toast.innerText = "SCREENSHOT MODE ACTIVE - RESTORING IN 5S";
+  toast.textContent = "SCREENSHOT MODE ACTIVE - RESTORING IN 5S";
   document.body.appendChild(toast);
 
   setTimeout(() => {
@@ -1037,14 +995,17 @@ function renderXP(value) {
   // console.log(`XP: ${currentXPNum}, Percent: ${percentage}%`);
 }
 
-function showLevelUpToast(rank) {
-  // 1. Create the container
-  const toast = document.createElement("div");
-  toast.className = "level-up-toast";
+// Level-up toast (IIFE: local scope, sirf window par expose)
+(() => {
+  window.showLevelUpToast = (rank) => {
+    if (isSurging) return;
 
-  // 2. Build the inner content
-  // We use the rank color for the name and emoji to make it feel custom
-  toast.innerHTML = `
+    // 1. Create the container
+    const toast = document.createElement("div");
+    toast.className = "level-up-toast";
+
+    // 2. Build the inner content
+    toast.innerHTML = `
         <div class="toast-content">
             <span class="toast-emoji">${rank.emoji}</span>
             <div class="toast-text">
@@ -1054,14 +1015,15 @@ function showLevelUpToast(rank) {
         </div>
     `;
 
-  document.body.appendChild(toast);
+    document.body.appendChild(toast);
 
-  // 3. Auto-remove after animation
-  setTimeout(() => {
-    toast.classList.add("fade-out");
-    setTimeout(() => toast.remove(), 500);
-  }, 2500);
-}
+    // 3. Auto-remove after animation
+    setTimeout(() => {
+      toast.classList.add("fade-out");
+      setTimeout(() => toast.remove(), 500);
+    }, 2500);
+  };
+})();
 
 function matrixConsoleLog(level) {
   const rank = getRank(level);
@@ -1103,51 +1065,48 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-async function addExperience(amount) {
-  // 1. Force strict numeric types to prevent "1" + "1" = "11"
-  const xpToAdd = Number(amount) || 0;
-  currentXP = Number(currentXP) || 0;
-  currentLevel = Number(currentLevel) || 0;
-  const XP_THRESHOLD = 45;
+// Experience + level-up (IIFE: helpers local, sirf window par expose)
+(() => {
+  const toNumber = (value) => Number(value) || 0;
 
-  // 2. Add the new XP
-  currentXP += xpToAdd;
+  const triggerLevelUpEffects = (level) => {
+    window.showLevelUpToast(getRank(level));
+    matrixConsoleLog(level);
 
-  // 3. Process Level Ups one by one
-  // Using a while loop ensures that if you gain 100 XP,
-  // it processes Level 1, then Level 2, with the remainder left over.
-  while (currentXP >= XP_THRESHOLD && currentLevel < NUM_LEVELS) {
-    currentXP -= XP_THRESHOLD;
-    currentLevel++;
-    // 1. Trigger the Visual Toast (Top of screen)
-    if (typeof showLevelUpToast === "function") {
-      showLevelUpToast(getRank(currentLevel));
-    }
-
-    // 2. Trigger the "Matrix" Console Log
-    matrixConsoleLog(currentLevel);
-
-    // --- THE POPUP TRIGGER ---
+    // Badge pop: animation dobara chalane ke liye reflow zaroori hai
     const badge = document.getElementById("level-badge");
     if (badge) {
-      // Remove the class if it exists (to reset animation)
       badge.classList.remove("animate-badge-pop");
-      // Trigger a "reflow" (magic trick to allow re-animation)
       void badge.offsetWidth;
-      // Re-add the class
       badge.classList.add("animate-badge-pop");
     }
-    // --------------------------
+  };
 
-    console.log(`Leveled Up to ${currentLevel}!`);
-  }
-  // 4. Persistence: Save clean numbers
-  localStorage.setItem("userLevel", currentLevel.toString());
-  localStorage.setItem("userXP", currentXP.toString());
+  window.addExperience = (amount) => {
+    const XP_THRESHOLD = 45;
 
-  // 5. Update UI
-  updateGameUI();
-}
+    // Strict numbers: "1" + "1" = "11" wali bug se bachne ke liye
+    currentXP = toNumber(currentXP) + toNumber(amount);
+    currentLevel = toNumber(currentLevel);
+
+    while (currentXP >= XP_THRESHOLD && currentLevel < NUM_LEVELS) {
+      currentXP -= XP_THRESHOLD;
+      currentLevel++;
+      triggerLevelUpEffects(currentLevel);
+    }
+
+    // Max level par XP cap (overflow na ho)
+    if (currentLevel >= NUM_LEVELS) {
+      currentXP = Math.min(currentXP, XP_PER_LEVEL);
+    }
+
+    // Persistence
+    localStorage.setItem("userLevel", currentLevel.toString());
+    localStorage.setItem("userXP", currentXP.toString());
+
+    updateGameUI();
+  };
+})();
 
 function updateInventoryCounts(lvl) {
   // Initialize counts
@@ -1186,7 +1145,7 @@ function updateInventoryCounts(lvl) {
 
   for (const [id, val] of Object.entries(elements)) {
     const el = document.getElementById(id);
-    if (el) el.innerText = val;
+    if (el) el.textContent = val;
   }
 }
 
@@ -1198,8 +1157,8 @@ function updateLevelUI(levelData) {
   const tooltipCard = document.getElementById("level-tooltip");
 
   // Update Text
-  tooltipDesc.innerText = levelData.description;
-  tooltipRarity.innerText = levelData.rarity;
+  tooltipDesc.textContent = levelData.description;
+  tooltipRarity.textContent = levelData.rarity;
 
   // Optional: Dynamic Color based on rarity
   const rarityColors = {
@@ -1231,25 +1190,25 @@ function updateGameUI() {
   // Update the Name and its Color
   const nameLabel = document.getElementById("level-name");
   if (nameLabel) {
-    nameLabel.innerText = rank.name;
+    nameLabel.textContent = rank.name;
     nameLabel.style.color = rank.color;
   }
 
   // Update the Badge
   const badge = document.getElementById("level-badge");
   if (badge) {
-    badge.innerText = rank.emoji;
+    badge.textContent = rank.emoji;
     badge.style.backgroundColor = rank.color;
     // Set contrast text color for the emoji/background
     badge.style.color = getContrastYIQ(rank.color);
   }
 
   if (document.getElementById("level-number")) {
-    document.getElementById("level-number").innerText = lvl.toString();
+    document.getElementById("level-number").textContent = lvl.toString();
   }
 
   if (document.getElementById("total-xp-display")) {
-    document.getElementById("total-xp-display").innerText =
+    document.getElementById("total-xp-display").textContent =
       `${currentXP} / ${XP_PER_LEVEL}`;
   }
   renderXP(currentXP);
@@ -1378,39 +1337,44 @@ function jumpToLevel() {
   showLevelUpNotification(rank);
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
-function handleFooterDotClick() {
-  // 1. Get the current list of unlocked eggs
-  const rawEggs = localStorage.getItem("unlockedEggs") || "[]";
-  const unlockedEggs = JSON.parse(rawEggs);
+// Footer dot click (IIFE: local scope, sirf window par expose)
+(() => {
+  const FOOTER_DOT_TARGET = 10;
 
-  // 2. Exit if already unlocked
-  if (unlockedEggs.includes("footer_surge")) return;
+  const readStoredEggs = () =>
+    JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
 
-  let clicks = parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
-  clicks++;
+  const readFooterClicks = () =>
+    parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
 
-  const core = document.getElementById("footer-dot-core");
-  const ping = document.getElementById("footer-dot-ping");
+  const unlockFooterSurge = (storedEggs) => {
+    if (storedEggs.includes("secret_footer_surge")) return;
 
-  if (clicks >= 10) {
-    // 3. Update the global unlockedEggs array
-    if (!unlockedEggs.includes("secret_footer_surge")) {
-      // Trigger the main function
-      triggerForceSurge();
+    window.triggerForceSurge();
+    storedEggs.push("secret_footer_surge");
+    localStorage.setItem("unlockedEggs", JSON.stringify(storedEggs));
+  };
 
-      unlockedEggs.push("secret_footer_surge");
-      localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
+  window.handleFooterDotClick = () => {
+    // Local naam storedEggs: upar wale global unlockedEggs se shadow nahi hoga
+    const storedEggs = readStoredEggs();
+    if (storedEggs.includes("footer_surge")) return;
+
+    const clicks = readFooterClicks() + 1;
+    const core = document.getElementById("footer-dot-core");
+    const ping = document.getElementById("footer-dot-ping");
+
+    if (clicks >= FOOTER_DOT_TARGET) {
+      unlockFooterSurge(storedEggs);
+      localStorage.removeItem("footerDotClicks");
+      finalizeFooterDot(core, ping);
+      return;
     }
-    // Cleanup temporary click counter
-    localStorage.removeItem("footerDotClicks");
 
-    finalizeFooterDot(core, ping);
-  } else {
     updateFooterDotVisuals(clicks, core, ping);
     localStorage.setItem("footerDotClicks", clicks);
-  }
-}
+  };
+})();
 
 function updateFooterDotVisuals(count, core, ping) {
   if (count >= 4 && count < 8) {
