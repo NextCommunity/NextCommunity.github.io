@@ -86,7 +86,7 @@ const CodeBreaker = (() => {
 
     // Register the instance directly so destroy() can still clean it up,
     // but skip the internal destroy() pre-call (already done above).
-    var instance = new Phaser.Game(config);
+    const instance = new Phaser.Game(config);
     GameManager.instances[GAME_ID] = instance;
   }
 
