@@ -43,7 +43,6 @@ const XP_GRAVITY_SECRET = 250; // Gravity effect easter egg
 const XP_KONAMI_SECRET = 500; // Konami code easter egg
 const XP_FOOTER_SURGE = 1000; // Footer surge secret
 const XP_BADGE_CLICK = 45; // Badge click reward
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 const XP_SPACE_INVADERS_WIN = 200; // Defeat all Space Invaders
 const _XP_CODE_BREAKER_WIN = 100; // Win a Code Breaker round
 const _XP_DEV_DUEL_PLAY = 25; // Play a Developer Duel
@@ -275,7 +274,6 @@ document.addEventListener("mouseup", () => {
   dragContainer.classList.add("transition-all", "duration-300", "ease-in-out");
 });
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function minimizeConsole() {
   if (consoleOutput.style.display === "none") {
     consoleOutput.style.display = "block";
@@ -286,7 +284,6 @@ function minimizeConsole() {
   }
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function maximizeConsole() {
   consoleContainer.classList.toggle("console-maximized");
 
@@ -367,7 +364,6 @@ window.createFloatingXP = (e) => {
   setTimeout(() => popup.remove(), 800);
 };
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function handleLevelClick() {
   triggerSecretUnlock("badge_click");
 }
@@ -462,7 +458,6 @@ function applyTheme(theme) {
   updateThemeIcon(theme);
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function toggleTheme() {
   window.playSound("click");
   const current = localStorage.getItem("theme") || "light";
@@ -518,7 +513,6 @@ window.triggerForceSurge = () => {
   });
 };
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function triggerMagicXP() {
   initAudio();
   addExperience(XP_MAGIC_BONUS);
@@ -591,20 +585,6 @@ function initDotEasterEgg() {
     this.style.backgroundColor = ""; // Reset to original green
     this.style.transform = "scale(1)";
     this.classList.add("animate-pulse");
-  };
-
-  // Define the click behavior (The Easter Egg)
-  dot.onclick = function () {
-    console.log("Easter egg triggered pulse egg active!");
-    // Example: Rotate the dot 360 degrees and change the text nearby
-    this.animate(
-      [{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }],
-      { duration: 500 },
-    );
-
-    // Bonus: You could trigger a custom event or reveal hidden content here
-    // document.body.classList.add("pulse-egg-active");
-    triggerSecretUnlock("pulse");
   };
 }
 
@@ -699,6 +679,8 @@ function activateGravityEffect() {
       if (!document.getElementById("repair-btn")) {
         const btn = document.createElement("button");
         btn.id = "repair-btn";
+        btn.type = "button";
+        btn.dataset.action = "repair-system";
         btn.innerHTML = "REPAIR CORE SYSTEM";
         btn.style.cssText = `
                     position: fixed !important;
@@ -715,12 +697,6 @@ function activateGravityEffect() {
                     cursor: pointer;
                     box-shadow: 0 0 50px rgba(37, 99, 235, 0.8);
                 `;
-        btn.onclick = () => {
-          window.playSound("restore");
-          btn.innerHTML = "SYSTEM RESTORED";
-          btn.style.pointerEvents = "none";
-          setTimeout(() => window.location.reload(), 1000);
-        };
         document.body.appendChild(btn);
       }
     }, 1500);
@@ -810,15 +786,10 @@ function triggerBadgeLevelUp() {
   }
 }
 
-// Attach to the badge click
-document
-  .getElementById("level-badge")
-  .addEventListener("click", triggerBadgeLevelUp);
-
 /**
  * 7. SELF DESTRUCT ENGINE
  */
-window.startSelfDestruct = () => {
+function startSelfDestruct() {
   const btn = document.getElementById("self-destruct-btn");
   const devPanel = document.getElementById("dev-tools");
 
@@ -893,9 +864,8 @@ window.startSelfDestruct = () => {
       triggerSecretUnlock("gravity");
     }
   }, 1000);
-};
+}
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function scrollToRandomUser() {
   window.playSound("click");
 
@@ -947,7 +917,7 @@ function scrollToRandomUser() {
 /**
  * UTILITY: SCREENSHOT MODE
  */
-window.toggleScreenshotMode = () => {
+function toggleScreenshotMode() {
   const devPanel = document.getElementById("dev-tools");
   const header = document.querySelector("header");
   const footer = document.querySelector("footer");
@@ -973,7 +943,7 @@ window.toggleScreenshotMode = () => {
     });
     toast.remove();
   }, 5000);
-};
+}
 
 /**
  * 9. ENHANCED XP & SKILL MINING SYSTEM
@@ -1225,52 +1195,6 @@ function initSkillMining() {
   });
 }
 
-/**
- * Tracks profile views via localStorage and updates the header.
- * Displays current view count and the associated level from the LEVELS array.
- */
-function initProfileTracker() {
-  // 1. Target the specific span class from your template
-  const headerSpan = document.querySelector(".header-gtd");
-  if (!headerSpan) return;
-
-  // 2. Create the counter element
-  // Using a wrapper to ensure it sits nicely under the span
-  const statsContainer = document.createElement("div");
-  statsContainer.id = "profile-stats-display";
-  statsContainer.style.cssText =
-    "font-size: 0.7rem; font-weight: normal; margin-top: 2px; opacity: 0.8; display: block;";
-
-  // Append it right after the span or inside the parent container
-  headerSpan.parentElement.appendChild(statsContainer);
-
-  // 3. UI Update Logic
-  const refreshStats = () => {
-    const count = parseInt(localStorage.getItem("profile_view_count") || 0, 10);
-    statsContainer.innerHTML = `
-            <span style="letter-spacing: 1px;">VIEWS: ${count}</span>
-        `;
-  };
-
-  // Initial render
-  refreshStats();
-
-  // 4. Listen for clicks on any "Profile" links
-  document.addEventListener("click", (e) => {
-    const targetLink = e.target.closest("a");
-
-    // Only increment if the link text contains "Profile"
-    if (targetLink?.textContent?.includes("Profile")) {
-      const currentCount = parseInt(
-        localStorage.getItem("profile_view_count") || 0,
-        10,
-      );
-      localStorage.setItem("profile_view_count", currentCount + 1);
-      refreshStats();
-    }
-  });
-}
-
 function initSkillXP() {
   const skills = document.querySelectorAll(".skill-item");
   skills.forEach((skill) => {
@@ -1312,7 +1236,6 @@ function addMaintenanceXP() {
   }
 }
 
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
 function jumpToLevel() {
   const input = document.getElementById("jump-lvl");
   if (!input || input.value === "") return;
@@ -1337,16 +1260,19 @@ function jumpToLevel() {
   showLevelUpNotification(rank);
 }
 
-// Footer dot click (IIFE: local scope, sirf window par expose)
+// Footer dot click (IIFE: local scope, exposed only on window)
 (() => {
   const FOOTER_DOT_TARGET = 10;
 
+  // Read the saved list of unlocked eggs from localStorage
   const readStoredEggs = () =>
     JSON.parse(localStorage.getItem("unlockedEggs") || "[]");
 
+  // Read the saved footer dot click count from localStorage
   const readFooterClicks = () =>
     parseInt(localStorage.getItem("footerDotClicks"), 10) || 0;
 
+  // Unlock Force Surge once and save it, so it does not trigger again
   const unlockFooterSurge = (storedEggs) => {
     if (storedEggs.includes("secret_footer_surge")) return;
 
@@ -1356,7 +1282,7 @@ function jumpToLevel() {
   };
 
   window.handleFooterDotClick = () => {
-    // Local naam storedEggs: upar wale global unlockedEggs se shadow nahi hoga
+    // Local variable named storedEggs, so it does not shadow the global unlockedEggs
     const storedEggs = readStoredEggs();
     if (storedEggs.includes("footer_surge")) return;
 
@@ -1364,6 +1290,7 @@ function jumpToLevel() {
     const core = document.getElementById("footer-dot-core");
     const ping = document.getElementById("footer-dot-ping");
 
+    // Reached the target: unlock Force Surge and reset the counter
     if (clicks >= FOOTER_DOT_TARGET) {
       unlockFooterSurge(storedEggs);
       localStorage.removeItem("footerDotClicks");
@@ -1371,6 +1298,7 @@ function jumpToLevel() {
       return;
     }
 
+    // Still counting: update the visuals and save the new count
     updateFooterDotVisuals(clicks, core, ping);
     localStorage.setItem("footerDotClicks", clicks);
   };
@@ -1430,13 +1358,168 @@ function finalizeFooterDot(core, ping) {
     }
   }
 
+  const XP_ACTION_VALUES = {
+    "space-invaders": XP_SPACE_INVADERS_WIN,
+    "code-breaker": _XP_CODE_BREAKER_WIN,
+    "dev-duel": _XP_DEV_DUEL_PLAY,
+  };
+
+  function refreshProfileStats() {
+    const statsContainer = document.getElementById("profile-stats-display");
+    if (!statsContainer) return;
+
+    const count = parseInt(localStorage.getItem("profile_view_count") || 0, 10);
+    statsContainer.innerHTML = `
+      <span style="letter-spacing: 1px;">VIEWS: ${count}</span>
+    `;
+  }
+
+  function initProfileTracker() {
+    const headerSpan = document.querySelector(".header-gtd");
+    if (!headerSpan) return;
+
+    const statsContainer = document.createElement("div");
+    statsContainer.id = "profile-stats-display";
+    statsContainer.style.cssText =
+      "font-size: 0.7rem; font-weight: normal; margin-top: 2px; opacity: 0.8; display: block;";
+
+    headerSpan.parentElement.appendChild(statsContainer);
+    refreshProfileStats();
+  }
+
+  function trackProfileLinkClick(target) {
+    const targetLink = target.closest("a");
+    if (!targetLink?.textContent?.includes("Profile")) return;
+
+    const currentCount = parseInt(
+      localStorage.getItem("profile_view_count") || 0,
+      10,
+    );
+    localStorage.setItem("profile_view_count", currentCount + 1);
+    refreshProfileStats();
+  }
+
+  function handlePulseDotClick(dot) {
+    dot.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], {
+      duration: 500,
+    });
+    triggerSecretUnlock("pulse");
+  }
+
+  function resolveXPAmount(el) {
+    const { xpKey, xp } = el.dataset;
+    if (xpKey && Object.hasOwn(XP_ACTION_VALUES, xpKey)) {
+      return XP_ACTION_VALUES[xpKey];
+    }
+    return Number(xp) || 0;
+  }
+
+  function launchCodeBreaker(el) {
+    if (typeof CodeBreaker === "undefined") return;
+    if (el.dataset.mode === "profile") {
+      CodeBreaker.launch(window.PROFILE_SKILLS, window.PROFILE_NAME);
+      return;
+    }
+    CodeBreaker.launch(null, "Arcade Mode");
+  }
+
+  const UI_CLICK_ACTIONS = {
+    "footer-dot": () => handleFooterDotClick(),
+    "force-surge": () => triggerForceSurge(),
+    "unlock-secret": (el) => {
+      const secret = el.dataset.secret;
+      if (secret) triggerSecretUnlock(secret);
+    },
+    "surprise-user": () => scrollToRandomUser(),
+    "level-badge": () => {
+      handleLevelClick();
+      triggerBadgeLevelUp();
+    },
+    "toggle-theme": () => toggleTheme(),
+    "close-matrix": () => closeMatrix(),
+    "console-reopen": () => reopenConsole(),
+    "console-minimize": () => minimizeConsole(),
+    "console-maximize": () => maximizeConsole(),
+    "console-close": () => closeConsole(),
+    "add-xp": (el) => {
+      const amount = resolveXPAmount(el);
+      const sound = el.dataset.sound;
+      addExperience(amount);
+      if (sound) window.playSound(sound);
+    },
+    "magic-xp": () => {
+      triggerMagicXP();
+      window.playSound("levelUp");
+    },
+    "screenshot-mode": () => toggleScreenshotMode(),
+    "jump-level": () => jumpToLevel(),
+    "self-destruct": () => startSelfDestruct(),
+    "reset-storage": () => {
+      localStorage.clear();
+      location.reload();
+    },
+    "repair-system": (el) => {
+      window.playSound("restore");
+      el.innerHTML = "SYSTEM RESTORED";
+      el.style.pointerEvents = "none";
+      setTimeout(() => window.location.reload(), 1000);
+    },
+    "pulse-dot": (el) => handlePulseDotClick(el),
+    "launch-space-invaders": () => {
+      if (typeof SpaceInvaders !== "undefined") SpaceInvaders.launch();
+    },
+    "launch-code-breaker": (el) => launchCodeBreaker(el),
+    "start-duel": (el) => {
+      const card = el.closest(".user-card");
+      if (card && typeof startDuelFromCard === "function") {
+        startDuelFromCard(card);
+      }
+    },
+  };
+
+  function triggerUIClickAction(trigger, event) {
+    const action = UI_CLICK_ACTIONS[trigger.dataset.action];
+    if (action) {
+      action(trigger, event);
+    }
+  }
+
+  function handleUIClick(e) {
+    trackProfileLinkClick(e.target);
+
+    const trigger = e.target.closest("[data-action]");
+    if (trigger) {
+      triggerUIClickAction(trigger, e);
+    }
+  }
+
+  function handleUIKeydown(e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+
+    const trigger = e.target.closest('[role="button"][data-action]');
+    if (!trigger) return;
+
+    e.preventDefault();
+    triggerUIClickAction(trigger, e);
+  }
+
+  let uiClicksBound = false;
+
+  function initUIClickBindings() {
+    if (uiClicksBound) return;
+    uiClicksBound = true;
+
+    document.addEventListener("click", handleUIClick);
+    document.addEventListener("keydown", handleUIKeydown);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    initUIClickBindings();
     initSkillXP();
     initFooterSurgeState();
     initConsoleState();
     initDotEasterEgg();
     initSkillMining();
-    // Initialize the profile counter
     initProfileTracker();
 
     applyTheme(localStorage.getItem("theme") || "light");
