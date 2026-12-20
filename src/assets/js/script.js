@@ -1424,8 +1424,8 @@ function finalizeFooterDot(core, ping) {
   }
 
   const UI_CLICK_ACTIONS = {
-    "footer-dot": () => handleFooterDotClick(),
-    "force-surge": () => triggerForceSurge(),
+    "footer-dot": () => window.handleFooterDotClick(),
+    "force-surge": () => window.triggerForceSurge(),
     "unlock-secret": (el) => {
       const secret = el.dataset.secret;
       if (secret) triggerSecretUnlock(secret);
