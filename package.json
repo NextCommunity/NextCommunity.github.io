@@ -21,7 +21,7 @@
     "phaser": "^4.3.0",
     "picocolors": "^1.1.1",
     "picomatch": "^4.0.7",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "source-map-js": "^1.3.0",
     "tailwindcss": "^4.2.2",
     "tapable": "^2.3.6"
