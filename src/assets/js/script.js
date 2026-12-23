@@ -47,7 +47,154 @@ const _XP_CODE_BREAKER_WIN = 100; // Win a Code Breaker round
 const _XP_DEV_DUEL_PLAY = 25; // Play a Developer Duel
 const _XP_DEV_DUEL_WIN = 50; // Win a Developer Duel
 
-const NUM_LEVELS = LEVELS.length;
+const BASE_LEVEL_COUNT = LEVELS.length;
+const GENERATED_LEVELS_KEY = "generatedLevels";
+const MAX_JUMP_LEVEL = 10000;
+
+const RANDOM_LEVEL_PREFIXES = [
+  "Astral",
+  "Cosmic",
+  "Quantum",
+  "Infinite",
+  "Hyper",
+  "Void",
+  "Nebula",
+  "Apex",
+  "Celestial",
+  "Singularity",
+  "Chrono",
+  "Omega",
+];
+
+const RANDOM_LEVEL_TITLES = [
+  "Architect",
+  "Compiler",
+  "Overlord",
+  "Voyager",
+  "Sentinel",
+  "Alchemist",
+  "Oracle",
+  "Vanguard",
+  "Synthesizer",
+  "Transcender",
+  "Phantom",
+  "Guardian",
+];
+
+const RANDOM_LEVEL_EMOJIS = [
+  "🌌",
+  "⚡",
+  "🔥",
+  "💎",
+  "🚀",
+  "👑",
+  "🌀",
+  "✨",
+  "🌟",
+  "🛸",
+  "🧠",
+  "♾️",
+  "🔮",
+  "☄️",
+  "🐉",
+  "👾",
+];
+
+const RANDOM_LEVEL_COLORS = [
+  "#38bdf8",
+  "#a855f7",
+  "#f59e0b",
+  "#10b981",
+  "#ec4899",
+  "#6366f1",
+  "#22d3ee",
+  "#f43f5e",
+  "#fbbf24",
+  "#ffffff",
+];
+
+const RANDOM_LEVEL_RARITIES = [
+  "rare",
+  "epic",
+  "legendary",
+  "mythic",
+  "absolute",
+];
+
+const RANDOM_LEVEL_DESCRIPTIONS = [
+  "Procedurally forged beyond the known limits.",
+  "A rank that exists outside the original charts.",
+  "Compiled in uncharted cosmic runtime.",
+  "You broke past Infinity and kept climbing.",
+  "An emergent title born from endless XP.",
+];
+
+function pickRandom(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function createRandomLevel(levelNumber) {
+  return {
+    level: levelNumber,
+    name: `${pickRandom(RANDOM_LEVEL_PREFIXES)} ${pickRandom(RANDOM_LEVEL_TITLES)}`,
+    emoji: pickRandom(RANDOM_LEVEL_EMOJIS),
+    color: pickRandom(RANDOM_LEVEL_COLORS),
+    rarity: pickRandom(RANDOM_LEVEL_RARITIES),
+    description: pickRandom(RANDOM_LEVEL_DESCRIPTIONS),
+  };
+}
+
+function hydrateGeneratedLevels() {
+  try {
+    const raw = localStorage.getItem(GENERATED_LEVELS_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved)) return;
+
+    for (const entry of saved) {
+      if (
+        entry &&
+        typeof entry.level === "number" &&
+        entry.level === LEVELS.length &&
+        typeof entry.name === "string" &&
+        typeof entry.color === "string"
+      ) {
+        LEVELS.push(entry);
+      }
+    }
+  } catch (err) {
+    console.error("Failed to restore generated levels:", err);
+  }
+}
+
+function saveGeneratedLevels() {
+  try {
+    localStorage.setItem(
+      GENERATED_LEVELS_KEY,
+      JSON.stringify(LEVELS.slice(BASE_LEVEL_COUNT)),
+    );
+  } catch (err) {
+    console.error("Failed to persist generated levels:", err);
+  }
+}
+
+function ensureLevelsUpTo(targetLevel) {
+  const numericTarget = Math.floor(Number(targetLevel) || 0);
+  if (numericTarget < LEVELS.length) return;
+
+  let added = false;
+  while (LEVELS.length <= numericTarget) {
+    LEVELS.push(createRandomLevel(LEVELS.length));
+    added = true;
+  }
+
+  if (added) {
+    saveGeneratedLevels();
+  }
+}
+
+hydrateGeneratedLevels();
+ensureLevelsUpTo(currentLevel);
 
 function getContrastYIQ(hexcolor) {
   hexcolor = hexcolor.replace("#", "");
@@ -142,7 +289,12 @@ window.playSound = function playSound(type) {
 };
 
 function getRank(lvl) {
-  const numericLevel = Number(lvl) || 0;
+  const numericLevel = Math.max(0, Math.floor(Number(lvl) || 0));
+  ensureLevelsUpTo(numericLevel);
+
+  if (LEVELS[numericLevel]?.level === numericLevel) {
+    return LEVELS[numericLevel];
+  }
 
   // IMPORTANT: .slice().reverse() creates a temporary reversed list
   // so we find the HIGHEST level match first.
@@ -1086,9 +1238,10 @@ async function addExperience(amount) {
   // 3. Process Level Ups one by one
   // Using a while loop ensures that if you gain 100 XP,
   // it processes Level 1, then Level 2, with the remainder left over.
-  while (currentXP >= XP_THRESHOLD && currentLevel < NUM_LEVELS) {
+  while (currentXP >= XP_THRESHOLD) {
     currentXP -= XP_THRESHOLD;
     currentLevel++;
+    ensureLevelsUpTo(currentLevel);
     // 1. Trigger the Visual Toast (Top of screen)
     if (typeof showLevelUpToast === "function") {
       showLevelUpToast(getRank(currentLevel));
@@ -1130,6 +1283,8 @@ function updateInventoryCounts(lvl) {
     mythic: 0,
     absolute: 0,
   };
+
+  ensureLevelsUpTo(lvl);
 
   // Loop through LEVELS array up to current unlocked level
   // We use i <= lvl because currentLevel is the index reached
@@ -1282,9 +1437,11 @@ function jumpToLevel() {
   if (!input || input.value === "") return;
 
   let targetLvl = parseInt(input.value, 10);
+  if (Number.isNaN(targetLvl)) return;
 
-  // Clamp between 0 and NUM_LEVELS
-  targetLvl = Math.max(0, Math.min(NUM_LEVELS, targetLvl));
+  // Clamp non-negative level while allowing dynamic levels past 1001
+  targetLvl = Math.max(0, Math.min(MAX_JUMP_LEVEL, targetLvl));
+  ensureLevelsUpTo(targetLvl);
 
   // Update the GLOBAL variables
   currentLevel = targetLvl;
