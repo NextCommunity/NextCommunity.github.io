@@ -4,10 +4,10 @@ const { join } = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function runScript(name, context) {
+const runScript = (name, context) => {
   const source = readFileSync(join(__dirname, "../src/assets/js", name), "utf8");
   vm.runInNewContext(source, context);
-}
+};
 
 test("game stats and arcade show stored scores and earned achievements", () => {
   const badges = [];
@@ -28,7 +28,7 @@ test("game stats and arcade show stored scores and earned achievements", () => {
     classList: { add: (name) => classes.push(name) },
     querySelector: () => status,
   };
-  let onReady;
+  let onReady = null;
   const context = {
     document: {
       getElementById: (id) => elements[id],
@@ -73,7 +73,7 @@ test("game stats show scores and report malformed achievements", () => {
 });
 
 test("arcade reports storage errors and still displays locked achievements", () => {
-  let onReady;
+  let onReady = null;
   const errors = [];
   const card = {
     dataset: { id: "first_blood" },
@@ -97,8 +97,9 @@ test("arcade reports storage errors and still displays locked achievements", () 
 });
 
 test("profile script keeps helpers private while exposing profile data and copying email", async () => {
-  let click;
-  let copied;
+  let click = null;
+  let copied = null;
+  const clearedTimeouts = [];
   const label = {};
   const button = {
     addEventListener: (_event, callback) => { click = callback; },
@@ -114,14 +115,15 @@ test("profile script keeps helpers private while exposing profile data and copyi
     },
     navigator: { clipboard: { writeText: (text) => { copied = text; return Promise.resolve(); } } },
     setTimeout: () => 1,
-    clearTimeout: () => {},
+    clearTimeout: (id) => clearedTimeouts.push(id),
   };
   runScript("profile.js", context);
   assert.equal(window.PROFILE_NAME, "Dev");
   assert.deepEqual(Array.from(window.PROFILE_SKILLS), ["JS", "CSS"]);
-  assert.equal(context.copyToClipboard, undefined);
+  assert.equal(Object.hasOwn(context, "copyToClipboard"), false);
   click.call(button);
   await Promise.resolve();
   assert.equal(copied, "dev@example.test");
   assert.equal(label.innerText, "Copied!");
+  assert.equal(clearedTimeouts.length, 1);
 });
