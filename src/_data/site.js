@@ -5,5 +5,8 @@ module.exports = {
   locale: "en_US",
   themeColor: "#2563eb",
   twitterCard: "summary_large_image",
-  defaultImage: "/assets/img/next.jpeg",
+  defaultImage: "/assets/img/og-banner.png",
+  defaultImageWidth: 1200,
+  defaultImageHeight: 630,
+  defaultImageAlt: "NextCommunity Developer Directory - Explore open-source developer profiles",
 };
