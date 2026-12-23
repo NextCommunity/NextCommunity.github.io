@@ -271,10 +271,23 @@ const DevDuel = (() => {
 
   // ─── Result screen ────────────────────────────────────────────────────────
 
-  function _showResult(scene, challenger, opponent, cPower, oPower, W, H) {
-    const isDraw = cPower === oPower;
+  function _resultText(challenger, opponent, cPower, oPower) {
+    if (cPower === oPower) {
+      return {
+        banner: "🤝 DRAW",
+        name: "No winner",
+        summary: `Both have ${cPower} power`,
+      };
+    }
     const winner = cPower > oPower ? challenger : opponent;
+    return {
+      banner: "🏆 WINNER",
+      name: winner.name || "Developer",
+      summary: `Power advantage: +${Math.abs(cPower - oPower)} pts`,
+    };
+  }
 
+  function _showResult(scene, challenger, opponent, cPower, oPower, W, H) {
     // Dim overlay
     const dimGfx = scene.add.graphics();
     dimGfx.fillStyle(0x000000, 0.6);
@@ -287,8 +300,9 @@ const DevDuel = (() => {
     GameManager.setHighScore(GAME_ID, Math.max(cPower, oPower));
 
     // Result banner
+    const result = _resultText(challenger, opponent, cPower, oPower);
     scene.add
-      .text(W / 2, H / 2 - 70, isDraw ? "🤝 DRAW" : "🏆 WINNER", {
+      .text(W / 2, H / 2 - 70, result.banner, {
         fontSize: "16px",
         fill: "#fbbf24",
         fontStyle: "bold",
@@ -296,26 +310,17 @@ const DevDuel = (() => {
       .setOrigin(0.5);
 
     scene.add
-      .text(
-        W / 2,
-        H / 2 - 40,
-        isDraw ? "No winner" : winner.name || "Developer",
-        {
-          fontSize: "30px",
-          fontStyle: "bold",
-          fill: "#ffffff",
-          stroke: "#000",
-          strokeThickness: 4,
-        },
-      )
+      .text(W / 2, H / 2 - 40, result.name, {
+        fontSize: "30px",
+        fontStyle: "bold",
+        fill: "#ffffff",
+        stroke: "#000",
+        strokeThickness: 4,
+      })
       .setOrigin(0.5);
 
-    const powerDiff = Math.abs(cPower - oPower);
-    const summary = isDraw
-      ? `Both have ${cPower} power`
-      : `Power advantage: +${powerDiff} pts`;
     scene.add
-      .text(W / 2, H / 2 + 5, summary, {
+      .text(W / 2, H / 2 + 5, result.summary, {
         fontSize: "14px",
         fill: "#94a3b8",
       })
