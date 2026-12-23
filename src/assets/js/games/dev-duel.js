@@ -3,7 +3,7 @@
  *
  * Two developer cards from the homepage grid face off in a Phaser battle
  * scene. Each card's power is calculated from the rarity weights of its
- * skill tags. The card with the higher total power wins.
+ * skill tags. The card with the higher total power wins; equal power is a draw.
  *
  * Launch:   DevDuel.launch(challengerData, opponentData)
  *
@@ -272,8 +272,8 @@ const DevDuel = (() => {
   // ─── Result screen ────────────────────────────────────────────────────────
 
   function _showResult(scene, challenger, opponent, cPower, oPower, W, H) {
-    const challengerWins = cPower >= oPower;
-    const winner = challengerWins ? challenger : opponent;
+    const isDraw = cPower === oPower;
+    const winner = cPower > oPower ? challenger : opponent;
 
     // Dim overlay
     const dimGfx = scene.add.graphics();
@@ -286,9 +286,9 @@ const DevDuel = (() => {
     if (duels >= 5) GameManager.grantAchievement("duelist");
     GameManager.setHighScore(GAME_ID, Math.max(cPower, oPower));
 
-    // Winner banner
+    // Result banner
     scene.add
-      .text(W / 2, H / 2 - 70, "🏆 WINNER", {
+      .text(W / 2, H / 2 - 70, isDraw ? "🤝 DRAW" : "🏆 WINNER", {
         fontSize: "16px",
         fill: "#fbbf24",
         fontStyle: "bold",
@@ -296,18 +296,26 @@ const DevDuel = (() => {
       .setOrigin(0.5);
 
     scene.add
-      .text(W / 2, H / 2 - 40, winner.name || "Developer", {
-        fontSize: "30px",
-        fontStyle: "bold",
-        fill: "#ffffff",
-        stroke: "#000",
-        strokeThickness: 4,
-      })
+      .text(
+        W / 2,
+        H / 2 - 40,
+        isDraw ? "No winner" : winner.name || "Developer",
+        {
+          fontSize: "30px",
+          fontStyle: "bold",
+          fill: "#ffffff",
+          stroke: "#000",
+          strokeThickness: 4,
+        },
+      )
       .setOrigin(0.5);
 
     const powerDiff = Math.abs(cPower - oPower);
+    const summary = isDraw
+      ? `Both have ${cPower} power`
+      : `Power advantage: +${powerDiff} pts`;
     scene.add
-      .text(W / 2, H / 2 + 5, "Power advantage: +" + powerDiff + " pts", {
+      .text(W / 2, H / 2 + 5, summary, {
         fontSize: "14px",
         fill: "#94a3b8",
       })
