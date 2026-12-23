@@ -1,4 +1,4 @@
-/* global LEVELS, addExperience */
+/* global LEVELS, addExperience, updateThemeIcon */
 // Variables
 let isResizing = false;
 let resizeDirection = "";
@@ -469,12 +469,15 @@ function toggleTheme() {
   addMaintenanceXP();
 }
 
-function updateThemeIcon(theme) {
-  const icon = document.getElementById("theme-icon");
-  if (icon)
-    icon.textContent =
-      theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
-}
+// Theme icon updater (IIFE: local scope, exposed on window)
+(() => {
+  window.updateThemeIcon = (theme) => {
+    const icon = document.getElementById("theme-icon");
+    if (icon)
+      icon.textContent =
+        theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
+  };
+})();
 
 /**
  * 5. EASTER EGG LOGIC & TRIGGERS
