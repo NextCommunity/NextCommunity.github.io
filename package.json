@@ -40,7 +40,8 @@
     "eleventy:serve": "eleventy --serve",
     "dev:watch": "npm-run-all --parallel css:watch js:watch eleventy:serve",
     "start": "npm-run-all --sequential js:build css:build dev:watch",
-    "build": "npm-run-all --sequential js:build css:build eleventy:build"
+    "build": "npm-run-all --sequential js:build css:build eleventy:build",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
