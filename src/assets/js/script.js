@@ -472,7 +472,8 @@ function toggleTheme() {
 function updateThemeIcon(theme) {
   const icon = document.getElementById("theme-icon");
   if (icon)
-    icon.textContent = theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
+    icon.textContent =
+      theme === "light" ? "🌙" : theme === "dark" ? "🎲" : "☀️";
 }
 
 /**
@@ -1425,7 +1426,7 @@ function finalizeFooterDot(core, ping) {
 
   const UI_CLICK_ACTIONS = {
     "footer-dot": () => window.handleFooterDotClick(),
-    "force-surge": () => window.triggerForceSurge(),
+    "rank-surge": () => window.triggerForceSurge(),
     "unlock-secret": (el) => {
       const secret = el.dataset.secret;
       if (secret) triggerSecretUnlock(secret);

@@ -1,9 +1,9 @@
 /* =========================================================
    Rank Surge FX - NextCommunity
    Rules:
-   - Blur layer ka blur STATIC hai, sirf opacity animate hoti hai.
-   - Pill aur ticker sirf transform / opacity animate karte hain.
-   - No SVG filter, no blur animation, no clip-path animation.
+   - The blur layer has a STATIC blur; only its opacity is animated.
+   - The pill and ticker animate using transform / opacity only.
+   - No SVG filters, no blur animations, and no clip-path animations.
    ========================================================= */
 
 /* ---------- Blur + haze layers ---------- */
@@ -165,7 +165,6 @@
 
 /* Header (jisme profile chip hai) blur ke upar, taaki update sharp dikhe */
 .rs-lift {
-  position: relative !important;
   z-index: 99992 !important;
 }
 
@@ -258,4 +257,16 @@
   .rs-settle {
     animation: none !important;
   }
+}
+/* Screen-reader only: visually hidden, but announced by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

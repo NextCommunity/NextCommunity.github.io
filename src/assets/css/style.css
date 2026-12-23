@@ -289,7 +289,7 @@ html body #dev-tools[data-lock="true"] {
 #dev-tools button[data-secret="pulse"] {
   color: #ff9500 !important;
 }
-#dev-tools button[data-action="force-surge"] {
+#dev-tools button[data-action="rank-surge"] {
   color: #00aaff !important;
 }
 

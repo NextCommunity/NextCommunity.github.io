@@ -1,10 +1,11 @@
 "use strict";
 
 /* Rank Surge FX - NextCommunity
- * Har tick par:
- *  - Pill mein random rank roll hota hai (slot-machine)
- *  - onTick() se asli XP add hota hai, header chip (badge, rank name) asli rank par sync hota hai
- * End par onResolve() se final rank, phir blur ease-out, DOM remove, onDone()
+ * On every tick:
+ *  - The pill displays a random rank roll (slot-machine effect).
+ *  - onTick() adds the actual XP, and the header chip (badge, rank name) stays synced with the actual rank.
+ * At the end, onResolve() sets the final rank, followed by a smooth blur ease-out,
+ * DOM removal, and onDone().
  *
  * API: window.RankSurgeFX.play({ ranks, onTick, onResolve, onDone })
  */
@@ -82,10 +83,11 @@
 
   const tickAt = (index) => FIRST_TICK_MS + index * TICK_MS;
 
-  /* ---------------- Animation (WAAPI, sirf transform + opacity) ---------------- */
+  /* ---------------- Animation (WAAPI, only transform + opacity) ---------------- */
 
   function roll(element, peak = 1.04) {
     if (!element || typeof element.animate !== "function") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     element.animate(
       [
@@ -101,7 +103,7 @@
     );
   }
 
-  // Pill par rank (random ticker ya final)
+  // Pill on rank (random ticker or final)
   function applyPill(state, rank, animate) {
     const emoji = rank.emoji || "⚡";
 
@@ -116,7 +118,7 @@
     }
   }
 
-  // Header chip (level ke saath sync)
+  // Header chip (level with sync)
   function syncBadge(state, rank, animate) {
     if (!state.badge) return;
     state.badge.textContent = rank.emoji || "⚡";
@@ -137,13 +139,27 @@
     syncBadge(state, rank, animate);
     syncName(state, rank, animate);
   }
+  // Only the final rank is announced to screen readers (not transient ticks).
+  function announceFinalRank(rank) {
+    let region = document.getElementById("rs-live-announcer");
+    if (!region) {
+      region = document.createElement("div");
+      region.id = "rs-live-announcer";
+      region.setAttribute("role", "status");
+      region.setAttribute("aria-live", "polite");
+      region.setAttribute("aria-atomic", "true");
+      region.className = "sr-only";
+      document.body.appendChild(region);
+    }
+    region.textContent = `Rank: ${rank.name}`;
+  }
 
   /* ---------------- DOM ---------------- */
 
   function build() {
     const root = document.createElement("div");
     root.className = "rs-root";
-    root.setAttribute("aria-live", "polite");
+    root.setAttribute("aria-hidden", "true");
 
     root.innerHTML = `
       <div class="rs-blur"></div>
@@ -197,6 +213,7 @@
     state.pill.classList.remove("rs-wobble");
     state.pill.classList.add("rs-settle");
     applyPill(state, finalRank, true);
+    announceFinalRank(finalRank);
     syncHeader(state, finalRank, true);
 
     state.timers.push(setTimeout(() => finish(state), HOLD_MS));
@@ -302,7 +319,7 @@
 
     state.header?.classList.add("rs-lift");
 
-    // Click handler ke andar synchronously call hota hai (audio policy)
+    // Called synchronously inside the click handler (to comply with audio playback policies).
     playSurgeSound();
 
     requestAnimationFrame(() => root.classList.add("rs-on"));
