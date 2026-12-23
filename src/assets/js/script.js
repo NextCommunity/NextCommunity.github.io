@@ -560,6 +560,15 @@ function triggerMagicXP() {
   addExperience(XP_MAGIC_BONUS);
 }
 
+function triggerBadgeAnimation() {
+  const badge = document.getElementById("level-badge");
+  if (!badge) return;
+
+  badge.classList.remove("animate-badge-pop");
+  void badge.offsetWidth; // Force reflow to restart animation
+  badge.classList.add("animate-badge-pop");
+}
+
 function triggerSecretUnlock(type) {
   const eggId = `secret_${type}`;
 
@@ -573,6 +582,8 @@ function triggerSecretUnlock(type) {
     initMatrix();
   } else if (type === "konami") {
     activateKonami();
+  } else if (type === "badge_click") {
+    triggerBadgeAnimation();
   }
 
   // 3. Only process XP and Save if it's the first time
@@ -802,14 +813,8 @@ function closeMatrix() {
 let hasTriggeredFirstLevel = false; // Prevents the sound from spamming every click
 
 function triggerBadgeLevelUp() {
-  const badge = document.getElementById("level-badge");
-
   // 1. Visual Pop Animation
-  if (badge) {
-    badge.classList.remove("animate-badge-pop");
-    void badge.offsetWidth; // Force reflow to restart animation
-    badge.classList.add("animate-badge-pop");
-  }
+  triggerBadgeAnimation();
 
   // 2. Secret Sound & Level Logic
   if (!hasTriggeredFirstLevel) {
@@ -1098,15 +1103,7 @@ async function addExperience(amount) {
     matrixConsoleLog(currentLevel);
 
     // --- THE POPUP TRIGGER ---
-    const badge = document.getElementById("level-badge");
-    if (badge) {
-      // Remove the class if it exists (to reset animation)
-      badge.classList.remove("animate-badge-pop");
-      // Trigger a "reflow" (magic trick to allow re-animation)
-      void badge.offsetWidth;
-      // Re-add the class
-      badge.classList.add("animate-badge-pop");
-    }
+    triggerBadgeAnimation();
     // --------------------------
 
     console.log(`Leveled Up to ${currentLevel}!`);
