@@ -1,4 +1,4 @@
-(function () {
+(() => {
   function copyToClipboard(text, el) {
     const span = el.querySelector("span:last-child");
     const showSuccess = () => {
@@ -28,16 +28,21 @@
       return;
     }
 
-    navigator.clipboard.writeText(text)
+    navigator.clipboard
+      .writeText(text)
       .then(showSuccess)
       .catch((err) => console.error("Failed to copy:", err));
   }
 
-  document.querySelector(".copy-email-btn")?.addEventListener("click", function () {
-    copyToClipboard(this.getAttribute("data-email"), this);
-  });
+  document
+    .querySelector(".copy-email-btn")
+    ?.addEventListener("click", function () {
+      copyToClipboard(this.getAttribute("data-email"), this);
+    });
 
   const profileData = document.getElementById("profile-data");
   window.PROFILE_NAME = profileData ? profileData.dataset.name : "";
-  window.PROFILE_SKILLS = profileData?.dataset.skills ? profileData.dataset.skills.trim().split(/\s+/).filter(Boolean) : [];
+  window.PROFILE_SKILLS = profileData?.dataset.skills
+    ? profileData.dataset.skills.trim().split(/\s+/).filter(Boolean)
+    : [];
 })();

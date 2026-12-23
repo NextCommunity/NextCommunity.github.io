@@ -20,7 +20,11 @@
     console.error("Failed to load game achievements:", error);
   }
   const icons = { first_blood: "🩸", code_wizard: "🧙", duelist: "⚔️" };
-  const labels = { first_blood: "First Blood", code_wizard: "Code Wizard", duelist: "Duelist" };
+  const labels = {
+    first_blood: "First Blood",
+    code_wizard: "Code Wizard",
+    duelist: "Duelist",
+  };
   Object.keys(icons).forEach((id) => {
     if (earned[id]) {
       const badge = document.createElement("span");
