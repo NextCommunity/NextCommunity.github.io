@@ -3,7 +3,7 @@
  *
  * Two developer cards from the homepage grid face off in a Phaser battle
  * scene. Each card's power is calculated from the rarity weights of its
- * skill tags. The card with the higher total power wins.
+ * skill tags. The card with the higher total power wins; equal power is a draw.
  *
  * Launch:   DevDuel.launch(challengerData, opponentData)
  *
@@ -70,7 +70,7 @@ const DevDuel = (() => {
 
     // Register the instance directly so destroy() can still clean it up,
     // but skip the internal destroy() pre-call (already done above).
-    var instance = new Phaser.Game(config);
+    const instance = new Phaser.Game(config);
     GameManager.instances[GAME_ID] = instance;
   }
 
@@ -271,10 +271,23 @@ const DevDuel = (() => {
 
   // ─── Result screen ────────────────────────────────────────────────────────
 
-  function _showResult(scene, challenger, opponent, cPower, oPower, W, H) {
-    const challengerWins = cPower >= oPower;
-    const winner = challengerWins ? challenger : opponent;
+  function _resultText(challenger, opponent, cPower, oPower) {
+    if (cPower === oPower) {
+      return {
+        banner: "🤝 DRAW",
+        name: "No winner",
+        summary: `Both have ${cPower} power`,
+      };
+    }
+    const winner = cPower > oPower ? challenger : opponent;
+    return {
+      banner: "🏆 WINNER",
+      name: winner.name || "Developer",
+      summary: `Power advantage: +${Math.abs(cPower - oPower)} pts`,
+    };
+  }
 
+  function _showResult(scene, challenger, opponent, cPower, oPower, W, H) {
     // Dim overlay
     const dimGfx = scene.add.graphics();
     dimGfx.fillStyle(0x000000, 0.6);
@@ -286,9 +299,10 @@ const DevDuel = (() => {
     if (duels >= 5) GameManager.grantAchievement("duelist");
     GameManager.setHighScore(GAME_ID, Math.max(cPower, oPower));
 
-    // Winner banner
+    // Result banner
+    const result = _resultText(challenger, opponent, cPower, oPower);
     scene.add
-      .text(W / 2, H / 2 - 70, "🏆 WINNER", {
+      .text(W / 2, H / 2 - 70, result.banner, {
         fontSize: "16px",
         fill: "#fbbf24",
         fontStyle: "bold",
@@ -296,7 +310,7 @@ const DevDuel = (() => {
       .setOrigin(0.5);
 
     scene.add
-      .text(W / 2, H / 2 - 40, winner.name || "Developer", {
+      .text(W / 2, H / 2 - 40, result.name, {
         fontSize: "30px",
         fontStyle: "bold",
         fill: "#ffffff",
@@ -305,9 +319,8 @@ const DevDuel = (() => {
       })
       .setOrigin(0.5);
 
-    const powerDiff = Math.abs(cPower - oPower);
     scene.add
-      .text(W / 2, H / 2 + 5, "Power advantage: +" + powerDiff + " pts", {
+      .text(W / 2, H / 2 + 5, result.summary, {
         fontSize: "14px",
         fill: "#94a3b8",
       })
