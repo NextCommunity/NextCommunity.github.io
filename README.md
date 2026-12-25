@@ -387,10 +387,12 @@ NextCommunity.github.io/
 │   │   ├── deploy.yml                         # Production deployment workflow
 │   │   ├── firebase-hosting-merge.yml         # Firebase deploy on merge
 │   │   ├── firebase-hosting-pull-request.yml  # Firebase preview deploys for PRs
+│   │   ├── ls-lint.yml                        # File and directory naming workflow
 │   │   ├── prek-audit.yml                     # prek audit workflow
 │   │   ├── prek-manual.yml                    # Manual prek workflow
 │   │   ├── prek.yml                           # Standard prek workflow
-│   │   └── super-linter.yml                   # Super-linter workflow
+│   │   ├── super-linter.yml                   # Super-linter workflow
+│   │   └── tests.yml                          # Node.js test workflow
 │   ├── CODEOWNERS                     # Code ownership rules
 │   ├── dependabot.yml                 # Dependabot configuration
 │   └── FUNDING.yml                    # Sponsorship links
@@ -419,14 +421,17 @@ NextCommunity.github.io/
 │   ├── assets/
 │   │   ├── css/
 │   │   │   ├── style.css              # Custom styles
-│   │   │   ├── tailwind-input.css     # Tailwind CSS entry point
-│   │   │   └── tailwind.css           # Generated Tailwind CSS output
+│   │   │   └── tailwind-input.css     # Tailwind CSS entry point
 │   │   ├── img/
+│   │   │   ├── favicon.ico            # Site favicon asset
 │   │   │   ├── github-fork-me.png     # GitHub ribbon image asset
 │   │   │   └── next.jpeg              # Site logo / avatar image
 │   │   └── js/
+│   │       ├── arcade.js              # Arcade mode interactions
 │   │       ├── eggs.js                # Easter egg interactions
+│   │       ├── game-stats.js          # Mini-game stats and XP
 │   │       ├── phaser-init.js         # Phaser game engine bootstrap
+│   │       ├── profile.js             # Developer profile interactions
 │   │       ├── script.js              # Core interactivity & XP system
 │   │       └── games/                 # Mini-game modules
 │   │           ├── code-breaker.js    # Code puzzle mini-game
@@ -438,10 +443,14 @@ NextCommunity.github.io/
 │   │   ├── users.json                 # Eleventy data file aggregating YAMLs
 │   │   ├── jbampton.yaml
 │   │   └── ...                        # One <github-username>.yaml per dev
+│   ├── favicon.ico                    # Root favicon copied to the site
 │   ├── games.njk                      # Games page template
 │   ├── index.njk                      # Homepage template
+│   ├── levels.njk                     # XP levels page template
 │   ├── robots.njk                     # robots.txt template
 │   └── sitemap.njk                    # XML sitemap template
+├── tests/
+│   └── external-scripts.test.js       # External script integration test
 ├── .editorconfig                      # Editor formatting rules
 ├── .eleventy.js                       # Eleventy configuration
 ├── .firebaserc                        # Firebase project alias config
