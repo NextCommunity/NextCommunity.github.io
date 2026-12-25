@@ -1,0 +1,272 @@
+/* =========================================================
+   Rank Surge FX - NextCommunity
+   Rules:
+   - The blur layer has a STATIC blur; only its opacity is animated.
+   - The pill and ticker animate using transform / opacity only.
+   - No SVG filters, no blur animations, and no clip-path animations.
+   ========================================================= */
+
+/* ---------- Blur + haze layers ---------- */
+
+.rs-blur {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  pointer-events: none;
+  background: rgba(6, 12, 26, 0.38);
+  -webkit-backdrop-filter: blur(10px) saturate(0.85);
+  backdrop-filter: blur(10px) saturate(0.85);
+  opacity: 0;
+  transition: opacity 360ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity;
+}
+
+.rs-haze {
+  position: fixed;
+  inset: 0;
+  z-index: 99991;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 60% 42% at 50% 6%,
+      rgba(150, 215, 255, 0.3),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 80% 60% at 50% 100%,
+      rgba(70, 120, 200, 0.14),
+      transparent 65%
+    );
+  opacity: 0;
+  transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1) 60ms;
+  will-change: opacity;
+}
+
+.rs-root.rs-on .rs-blur,
+.rs-root.rs-on .rs-haze {
+  opacity: 1;
+}
+
+.rs-root.rs-off .rs-blur,
+.rs-root.rs-off .rs-haze {
+  opacity: 0;
+  transition: opacity 620ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------- Glass pill (top-center) ---------- */
+
+.rs-pill-wrap {
+  --rs-top: 96px;
+
+  position: fixed;
+  top: var(--rs-top);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  z-index: 99993;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.rs-enter {
+  animation: rsEnter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rs-exit {
+  animation: rsExit 420ms cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+
+.rs-pill {
+  --rs-c: 74, 211, 255;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 300px;
+  padding: 10px 22px 10px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--rs-c), 0.55);
+  background: linear-gradient(
+    135deg,
+    rgba(12, 20, 40, 0.84),
+    rgba(5, 9, 20, 0.76)
+  );
+  color: #eef9ff;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 22px rgba(var(--rs-c), 0.35);
+  transform-origin: center;
+  will-change: transform;
+}
+
+.rs-wobble {
+  animation: rsWobble 520ms ease-in-out infinite alternate;
+}
+
+.rs-settle {
+  animation: rsSettle 460ms cubic-bezier(0.2, 1.3, 0.3, 1) both;
+}
+
+.rs-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  background: rgba(var(--rs-c), 0.16);
+  box-shadow: 0 0 14px rgba(var(--rs-c), 0.5);
+  will-change: transform, opacity;
+}
+
+.rs-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rs-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: #8fd8ff;
+  opacity: 0.9;
+}
+
+/* Ticker ka clip: bahar ka text dikhta nahi */
+.rs-title-clip {
+  position: relative;
+  width: 260px;
+  max-width: 62vw;
+  height: 1.35em;
+  overflow: hidden;
+}
+
+.rs-title {
+  display: block;
+  font-size: clamp(14px, 3.6vw, 18px);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 10px rgba(var(--rs-c), 0.45);
+  will-change: transform, opacity;
+}
+
+/* ---------- Header chip + side panels ---------- */
+
+/* Header (jisme profile chip hai) blur ke upar, taaki update sharp dikhe */
+.rs-lift {
+  z-index: 99992 !important;
+}
+
+/* Side/dev panels hamesha sharp: blur layer se upar */
+#dev-tools,
+#matrix-console-container {
+  z-index: 99994 !important;
+}
+
+/* ---------- Keyframes (transform + opacity only) ---------- */
+
+@keyframes rsEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) scale(0.82);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(0, 4px, 0) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rsExit {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.9);
+  }
+}
+
+@keyframes rsWobble {
+  from {
+    transform: rotate(-1.4deg) translate3d(0, 0, 0);
+  }
+  to {
+    transform: rotate(1.4deg) translate3d(0, -2px, 0);
+  }
+}
+
+@keyframes rsSettle {
+  0% {
+    transform: scale(0.94);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 520px) {
+  .rs-pill-wrap {
+    --rs-top: 74px;
+  }
+
+  .rs-pill {
+    min-width: 260px;
+    gap: 10px;
+    padding: 8px 16px 8px 10px;
+  }
+
+  .rs-icon {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+    font-size: 17px;
+  }
+
+  .rs-title-clip {
+    width: 200px;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-wobble,
+  .rs-enter,
+  .rs-exit,
+  .rs-settle {
+    animation: none !important;
+  }
+}
+/* Screen-reader only: visually hidden, but announced by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

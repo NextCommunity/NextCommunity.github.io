@@ -289,7 +289,7 @@ html body #dev-tools[data-lock="true"] {
 #dev-tools button[data-secret="pulse"] {
   color: #ff9500 !important;
 }
-#dev-tools button[data-action="force-surge"] {
+#dev-tools button[data-action="rank-surge"] {
   color: #00aaff !important;
 }
 
@@ -872,20 +872,6 @@ a:hover {
 }
 
 /* Full-screen Force Field */
-.force-field-overlay {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 999999 !important;
-  background: radial-gradient(
-    circle,
-    rgba(0, 150, 255, 0.1) 0%,
-    rgba(0, 0, 50, 0.6) 100%
-  );
-  pointer-events: none;
-  box-shadow: inset 0 0 150px rgba(0, 190, 255, 0.5);
-  backdrop-filter: blur(2px) contrast(1.2);
-  animation: force-throb 4s ease-in-out infinite;
-}
 
 @keyframes force-throb {
   0%,
@@ -898,33 +884,7 @@ a:hover {
 }
 
 /* Bright Lightning Arcs */
-.lightning-flash {
-  position: fixed;
-  inset: 0;
-  z-index: 1000000;
-  pointer-events: none;
-  background: white;
-  opacity: 0;
-}
 
-@keyframes bolt {
-  0% {
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-    background: #99f6ff;
-  }
-  20% {
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.8;
-  }
-  30% {
-    opacity: 0;
-  }
-}
 #phaser-container {
   position: fixed;
   top: 0;
