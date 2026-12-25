@@ -5,17 +5,17 @@
   "main": "script.js",
   "dependencies": {
     "markdown-it": "^15.1.0",
-    "@11ty/eleventy": "^3.1.8",
+    "@11ty/eleventy": "^3.2.0",
     "@tailwindcss/postcss": "^4.3.5",
     "detect-libc": "^2.1.2",
-    "enhanced-resolve": "^5.27.2",
+    "enhanced-resolve": "^5.27.3",
     "graceful-fs": "^4.2.12",
     "is-extglob": "^2.1.1",
     "is-glob": "^4.0.3",
     "jiti": "^2.7.0",
     "js-yaml": "^5.6.0",
     "lightningcss": "^1.33.0",
-    "magic-string": "^1.5.0",
+    "magic-string": "^1.5.1",
     "mri": "^1.2.0",
     "node-addon-api": "^8.9.2",
     "phaser": "^4.3.0",
@@ -40,7 +40,8 @@
     "eleventy:serve": "eleventy --serve",
     "dev:watch": "npm-run-all --parallel css:watch js:watch eleventy:serve",
     "start": "npm-run-all --sequential js:build css:build dev:watch",
-    "build": "npm-run-all --sequential js:build css:build eleventy:build"
+    "build": "npm-run-all --sequential js:build css:build eleventy:build",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
