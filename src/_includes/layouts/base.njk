@@ -18,6 +18,8 @@
       keywords: "developer profile, " + (name or '') + ", " + (role or '') + ", github profile, software developer portfolio",
       type: "profile",
       image: (github and ("https://github.com/" + github + ".png?size=460")) or site.defaultImage,
+      imageWidth: (github and 460) or site.defaultImageWidth,
+      imageHeight: (github and 460) or site.defaultImageHeight,
       person: {
         name: name,
         role: role,

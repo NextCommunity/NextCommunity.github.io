@@ -11,6 +11,9 @@
 {% else %}
   {% set imageUrl = imagePath %}
 {% endif %}
+{% set imageWidth = seo.imageWidth or (site.defaultImageWidth if imagePath == site.defaultImage else null) %}
+{% set imageHeight = seo.imageHeight or (site.defaultImageHeight if imagePath == site.defaultImage else null) %}
+{% set imageAlt = seo.imageAlt or (site.defaultImageAlt if imagePath == site.defaultImage else seoTitle) %}
 
 <title>{{ seoTitle | escape }}</title>
 <meta name="description" content="{{ seoDescription | escape }}">
@@ -27,12 +30,15 @@
 <meta property="og:description" content="{{ seoDescription | escape }}">
 <meta property="og:url" content="{{ canonicalUrl | escape }}">
 <meta property="og:image" content="{{ imageUrl | escape }}">
-<meta property="og:image:alt" content="{{ seoTitle | escape }}">
+{% if imageWidth %}<meta property="og:image:width" content="{{ imageWidth }}">{% endif %}
+{% if imageHeight %}<meta property="og:image:height" content="{{ imageHeight }}">{% endif %}
+<meta property="og:image:alt" content="{{ imageAlt | escape }}">
 
 <meta name="twitter:card" content="{{ (site.twitterCard or 'summary_large_image') | escape }}">
 <meta name="twitter:title" content="{{ seoTitle | escape }}">
 <meta name="twitter:description" content="{{ seoDescription | escape }}">
 <meta name="twitter:image" content="{{ imageUrl | escape }}">
+<meta name="twitter:image:alt" content="{{ imageAlt | escape }}">
 
 <script type="application/ld+json">
 {
