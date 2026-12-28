@@ -12,6 +12,7 @@
  * Theme-aware: reads the current dark/light mode at startup.
  */
 
+/* global RARITY_COLORS, skillRarity */
 const DevDuel = (() => {
   const GAME_ID = "dev-duel";
 
@@ -65,7 +66,7 @@ const DevDuel = (() => {
       backgroundColor: theme.isDark ? "#0f172a" : "#e2e8f0",
       parent: canvasWrap,
       scene: {
-        create: function () {
+        create() {
           this.cameras.main.setZoom(density).centerOn(W / 2, H / 2);
           _onSceneCreate(this, challenger, opponent, theme, W, H);
         },
@@ -94,15 +95,16 @@ const DevDuel = (() => {
       })
       .setOrigin(0.5, 0);
 
-    // Cards
-    _drawCard(scene, challenger, cPower, W * 0.22, H / 2 - 20, theme);
-    _drawCard(scene, opponent, oPower, W * 0.78, H / 2 - 20, theme);
+    // Leave room for the outer borders and the VS label on narrow screens.
+    const cardW = Math.min(160, W * 0.44 - 8);
+    _drawCard(scene, challenger, cPower, W * 0.22, H / 2 - 20, theme, cardW);
+    _drawCard(scene, opponent, oPower, W * 0.78, H / 2 - 20, theme, cardW);
 
     // VS label
     scene.add
       .text(W / 2, H / 2 - 20, "VS", {
         resolution: scene.cameras.main.zoom,
-        fontSize: "42px",
+        fontSize: `${Math.min(42, Math.floor(W * 0.08))}px`,
         fontStyle: "bold",
         fill: "#ef4444",
         stroke: "#000",
@@ -111,14 +113,15 @@ const DevDuel = (() => {
       })
       .setOrigin(0.5);
 
-    // Power bars
+    // Reserve space after each bar for the numeric score.
+    const barWidth = Math.min(W * 0.44, W * 0.46 - 22);
     _drawPowerBar(
       scene,
       challenger.name,
       cPower,
       W * 0.02,
       H - 90,
-      W * 0.44,
+      barWidth,
       theme,
     );
     _drawPowerBar(
@@ -127,7 +130,7 @@ const DevDuel = (() => {
       oPower,
       W * 0.54,
       H - 90,
-      W * 0.44,
+      barWidth,
       theme,
     );
 
@@ -145,25 +148,39 @@ const DevDuel = (() => {
       const last = Array.from(lines[limit - 1]);
       while (
         last.length &&
-        label.context.measureText(last.join("") + "…").width > width
+        label.context.measureText(`${last.join("")}…`).width > width
       ) {
         last.pop();
       }
-      lines[limit - 1] = last.join("") + "…";
+      lines[limit - 1] = `${last.join("")}…`;
     }
     label.setWordWrapWidth(0);
     label.setText(lines);
   }
 
-  function _drawCard(scene, dev, power, cx, cy, theme) {
-    const cardW = 160;
+  function _addSkillRows(addRow, skills, theme) {
+    (skills || []).slice(0, 5).forEach((skill, i) => {
+      const color = RARITY_COLORS[skillRarity(skill)] || "#94a3b8";
+      addRow(skill, 92 + i * 18, 1, {
+        fontSize: "10px",
+        fill: !theme.isDark && color === "#ffffff" ? theme.text : color,
+        fontStyle: "bold",
+      });
+    });
+  }
+
+  function _drawCard(scene, dev, power, cx, cy, theme, cardW) {
     const cardH = 200;
     const x = cx - cardW / 2;
     const y = cy - cardH / 2;
 
+    const colors = theme.isDark
+      ? { background: 0x1e293b, role: "#38bdf8", power: "#fbbf24" }
+      : { background: 0xffffff, role: "#0369a1", power: "#92400e" };
+
     // Card background
     const gfx = scene.add.graphics();
-    gfx.fillStyle(theme.isDark ? 0x1e293b : 0xffffff, 1);
+    gfx.fillStyle(colors.background, 1);
     gfx.lineStyle(2, 0x38bdf8, 0.8);
     gfx.fillRoundedRect(x, y, cardW, cardH, 12);
     gfx.strokeRoundedRect(x, y, cardW, cardH, 12);
@@ -172,6 +189,7 @@ const DevDuel = (() => {
     // name and role, and one per skill, including unbroken strings.
     const width = cardW - 16;
     const rows = [];
+    let nextTop = 0;
     function addRow(value, top, limit, style) {
       const label = scene.add
         .text(cx, 0, "", {
@@ -181,8 +199,8 @@ const DevDuel = (() => {
         })
         .setOrigin(0.5, 0);
       _fitLabel(label, value, width, limit);
-      const previous = rows.at(-1);
-      label.y = previous ? Math.max(top, previous.y + previous.height + 4) : top;
+      label.y = Math.max(top, nextTop);
+      nextTop = label.y + label.height + 4;
       rows.push(label);
     }
 
@@ -194,22 +212,15 @@ const DevDuel = (() => {
     if (dev.role) {
       addRow(dev.role, 40, 2, {
         fontSize: "9px",
-        fill: theme.isDark ? "#38bdf8" : "#0369a1",
+        fill: colors.role,
       });
     }
-    addRow("⚡ PWR: " + power, 65, 1, {
+    addRow(`⚡ PWR: ${power}`, 65, 1, {
       fontSize: "15px",
       fontStyle: "bold",
-      fill: theme.isDark ? "#fbbf24" : "#92400e",
+      fill: colors.power,
     });
-    (dev.skills || []).slice(0, 5).forEach((skill, i) => {
-      const color = RARITY_COLORS[skillRarity(skill)] || "#94a3b8";
-      addRow(skill, 92 + i * 18, 1, {
-        fontSize: "10px",
-        fill: !theme.isDark && color === "#ffffff" ? theme.text : color,
-        fontStyle: "bold",
-      });
-    });
+    _addSkillRows(addRow, dev.skills, theme);
 
     // Keep the original spacing unless the last row needs more room.
     const last = rows.at(-1);
@@ -345,16 +356,23 @@ const DevDuel = (() => {
       })
       .setOrigin(0.5);
 
-    scene.add
+    const winner = scene.add
       .text(W / 2, H / 2 - 40, result.name, {
         resolution: scene.cameras.main.zoom,
         fontSize: "30px",
+        align: "center",
         fontStyle: "bold",
         fill: "#ffffff",
         stroke: "#000",
         strokeThickness: 4,
       })
       .setOrigin(0.5);
+
+    if (winner.width > W - 16) {
+      winner.setFontSize(17);
+      _fitLabel(winner, result.name, W - 16, 2);
+      winner.y += 8;
+    }
 
     scene.add
       .text(W / 2, H / 2 + 5, result.summary, {
@@ -365,7 +383,7 @@ const DevDuel = (() => {
       .setOrigin(0.5);
 
     scene.add
-      .text(W / 2, H / 2 + 35, "+" + _XP_DEV_DUEL_PLAY + " XP for playing!", {
+      .text(W / 2, H / 2 + 35, `+${_XP_DEV_DUEL_PLAY} XP for playing!`, {
         resolution: scene.cameras.main.zoom,
         fontSize: "18px",
         fill: "#10b981",

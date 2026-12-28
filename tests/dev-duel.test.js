@@ -4,6 +4,10 @@ const { join } = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
+const config = readFileSync(
+  join(__dirname, "../src/assets/js/games/config.js"),
+  "utf8",
+);
 const source = readFileSync(
   join(__dirname, "../src/assets/js/games/dev-duel.js"),
   "utf8",
@@ -11,17 +15,16 @@ const source = readFileSync(
 
 // Expose the card renderer only inside the test VM.
 const drawCard = vm.runInNewContext(
-  source.replace("return { launch: launch };", "return _drawCard;") + "\nDevDuel",
-  { skillRarity: () => "common", RARITY_COLORS: {} },
+  `${config}\n${source.replace("return { launch: launch };", "return _drawCard;")}\nDevDuel`,
 );
 
-function render(name, role, lineHeight, isDark) {
+const render = (name, role, lineHeight, isDark, width = 160) => {
   const rows = [];
   const graphics = {
-    fillStyle() {},
-    lineStyle() {},
-    fillRoundedRect() {},
-    strokeRoundedRect() {},
+    fillStyle: test.mock.fn(),
+    lineStyle: test.mock.fn(),
+    fillRoundedRect: test.mock.fn(),
+    strokeRoundedRect: test.mock.fn(),
   };
   // Stand in for Phaser with fixed-width glyphs and controllable font metrics.
   const add = {
@@ -55,9 +58,13 @@ function render(name, role, lineHeight, isDark) {
   };
   const scene = { add, cameras: { main: { zoom: 2 } } };
   const skills = ["Rust", "Go", "CSS", "Python", "X".repeat(60)];
-  drawCard(scene, { name, role, skills }, 5, 80, 100, { isDark, text: "#123" });
+  const theme = { isDark, text: "#123" };
+  drawCard(scene, { name, role, skills }, 5, width / 2, 100, theme, width);
+  for (const method of Object.values(graphics)) {
+    assert.equal(method.mock.callCount(), 1);
+  }
   return rows;
-}
+};
 
 test("short Duel labels keep their original positions", () => {
   const rows = render("Alice", "Developer", 12, true);
@@ -80,4 +87,20 @@ test("wrapped Duel labels leave room for power and all five skills", () => {
     bottom = row.y + row.height * row.scale;
   }
   assert.ok(bottom <= 192.001);
+});
+
+test("narrow Duel cards keep the Max Base profile inside the borders", () => {
+  const name = "Seyyed Ali Mohammadiyeh (Max Base)";
+  const rows = render(name, "Software engineer", 14, true, 132);
+  assert.equal(rows.length, 8);
+  assert.ok(rows[0].lines[1].endsWith("…"));
+  assert.equal(rows[2].lines.length, 1);
+  assert.equal(rows[2].lines[0], "⚡ PWR: 5");
+  let bottom = 0;
+  for (const row of rows) {
+    assert.ok(row.y > bottom);
+    assert.ok(row.lines.every((line) => line.length * 8 <= 116));
+    bottom = row.y + row.height * row.scale;
+    assert.ok(bottom <= 192.001);
+  }
 });
