@@ -12,7 +12,7 @@
  * Theme-aware: reads the current dark/light mode at startup.
  */
 
-/* global RARITY_COLORS, skillRarity */
+/* global RARITY_COLORS, skillRarity, _XP_DEV_DUEL_PLAY */
 const DevDuel = (() => {
   const GAME_ID = "dev-duel";
 
