@@ -55,14 +55,18 @@ const DevDuel = (() => {
     const canvasWrap = document.createElement("div");
     overlay.appendChild(canvasWrap);
 
+    // Draw extra pixels on HiDPI screens while keeping the same CSS size.
+    const density = window.devicePixelRatio > 1 ? 2 : 1;
     const config = {
       type: Phaser.AUTO,
-      width: W,
-      height: H,
+      width: W * density,
+      height: H * density,
+      zoom: 1 / density,
       backgroundColor: theme.isDark ? "#0f172a" : "#e2e8f0",
       parent: canvasWrap,
       scene: {
         create: function () {
+          this.cameras.main.setZoom(density).centerOn(W / 2, H / 2);
           _onSceneCreate(this, challenger, opponent, theme, W, H);
         },
       },
@@ -83,6 +87,7 @@ const DevDuel = (() => {
     // Title
     scene.add
       .text(W / 2, 20, "⚔️ DEVELOPER DUEL", {
+        resolution: scene.cameras.main.zoom,
         fontSize: "20px",
         fontStyle: "bold",
         fill: "#fbbf24",
@@ -96,6 +101,7 @@ const DevDuel = (() => {
     // VS label
     scene.add
       .text(W / 2, H / 2 - 20, "VS", {
+        resolution: scene.cameras.main.zoom,
         fontSize: "42px",
         fontStyle: "bold",
         fill: "#ef4444",
@@ -131,6 +137,24 @@ const DevDuel = (() => {
     });
   }
 
+  function _fitLabel(label, value, width, limit) {
+    label.setWordWrapWidth(width, true);
+    const lines = label.getWrappedText(value.trim());
+    if (lines.length > limit) {
+      lines.length = limit;
+      const last = Array.from(lines[limit - 1]);
+      while (
+        last.length &&
+        label.context.measureText(last.join("") + "…").width > width
+      ) {
+        last.pop();
+      }
+      lines[limit - 1] = last.join("") + "…";
+    }
+    label.setWordWrapWidth(0);
+    label.setText(lines);
+  }
+
   function _drawCard(scene, dev, power, cx, cy, theme) {
     const cardW = 160;
     const cardH = 200;
@@ -144,60 +168,70 @@ const DevDuel = (() => {
     gfx.fillRoundedRect(x, y, cardW, cardH, 12);
     gfx.strokeRoundedRect(x, y, cardW, cardH, 12);
 
-    // Name
-    scene.add
-      .text(cx, y + 18, dev.name || "Developer", {
-        fontSize: "13px",
-        fontStyle: "bold",
-        fill: theme.text,
-        wordWrap: { width: cardW - 16 },
-        align: "center",
-      })
-      .setOrigin(0.5, 0);
-
-    // Role
-    scene.add
-      .text(cx, y + 40, dev.role || "", {
-        fontSize: "9px",
-        fill: "#38bdf8",
-        wordWrap: { width: cardW - 16 },
-        align: "center",
-      })
-      .setOrigin(0.5, 0);
-
-    // Power score
-    scene.add
-      .text(cx, y + 65, "⚡ PWR: " + power, {
-        fontSize: "15px",
-        fontStyle: "bold",
-        fill: "#fbbf24",
-      })
-      .setOrigin(0.5, 0);
-
-    // Top skills (up to 5)
-    const skills = (dev.skills || []).slice(0, 5);
-    skills.forEach((skill, i) => {
-      const rarity = skillRarity(skill);
-      const color = RARITY_COLORS[rarity] || "#94a3b8";
-      scene.add
-        .text(cx, y + 92 + i * 18, skill, {
-          fontSize: "10px",
-          fill: color,
-          fontStyle: "bold",
+    // Measure with Phaser's actual font. Reserve two lines each for the
+    // name and role, and one per skill, including unbroken strings.
+    const width = cardW - 16;
+    const rows = [];
+    function addRow(value, top, limit, style) {
+      const label = scene.add
+        .text(cx, 0, "", {
+          resolution: scene.cameras.main.zoom,
+          align: "center",
+          ...style,
         })
         .setOrigin(0.5, 0);
+      _fitLabel(label, value, width, limit);
+      const previous = rows.at(-1);
+      label.y = previous ? Math.max(top, previous.y + previous.height + 4) : top;
+      rows.push(label);
+    }
+
+    addRow(dev.name || "Developer", 18, 2, {
+      fontSize: "13px",
+      fontStyle: "bold",
+      fill: theme.text,
     });
+    if (dev.role) {
+      addRow(dev.role, 40, 2, {
+        fontSize: "9px",
+        fill: theme.isDark ? "#38bdf8" : "#0369a1",
+      });
+    }
+    addRow("⚡ PWR: " + power, 65, 1, {
+      fontSize: "15px",
+      fontStyle: "bold",
+      fill: theme.isDark ? "#fbbf24" : "#92400e",
+    });
+    (dev.skills || []).slice(0, 5).forEach((skill, i) => {
+      const color = RARITY_COLORS[skillRarity(skill)] || "#94a3b8";
+      addRow(skill, 92 + i * 18, 1, {
+        fontSize: "10px",
+        fill: !theme.isDark && color === "#ffffff" ? theme.text : color,
+        fontStyle: "bold",
+      });
+    });
+
+    // Keep the original spacing unless the last row needs more room.
+    const last = rows.at(-1);
+    const scale = Math.min(1, (cardH - 8) / (last.y + last.height));
+    for (const row of rows) {
+      row.y = y + row.y * scale;
+      row.setScale(scale);
+    }
   }
 
   function _drawPowerBar(scene, label, power, x, y, maxW, theme) {
     const totalPossible = 120; // rough max
     const barW = Math.min((power / totalPossible) * maxW, maxW);
 
-    scene.add.text(x, y, label, {
+    const name = scene.add.text(x, y, "", {
+      resolution: scene.cameras.main.zoom,
       fontSize: "9px",
       fill: theme.muted,
       fontStyle: "bold",
     });
+
+    _fitLabel(name, label || "Developer", maxW, 1);
 
     // Bar background
     const bgGfx = scene.add.graphics();
@@ -223,6 +257,7 @@ const DevDuel = (() => {
     });
 
     scene.add.text(x + maxW + 4, y + 14, power, {
+      resolution: scene.cameras.main.zoom,
       fontSize: "9px",
       fill: "#fbbf24",
       fontStyle: "bold",
@@ -303,6 +338,7 @@ const DevDuel = (() => {
     const result = _resultText(challenger, opponent, cPower, oPower);
     scene.add
       .text(W / 2, H / 2 - 70, result.banner, {
+        resolution: scene.cameras.main.zoom,
         fontSize: "16px",
         fill: "#fbbf24",
         fontStyle: "bold",
@@ -311,6 +347,7 @@ const DevDuel = (() => {
 
     scene.add
       .text(W / 2, H / 2 - 40, result.name, {
+        resolution: scene.cameras.main.zoom,
         fontSize: "30px",
         fontStyle: "bold",
         fill: "#ffffff",
@@ -321,6 +358,7 @@ const DevDuel = (() => {
 
     scene.add
       .text(W / 2, H / 2 + 5, result.summary, {
+        resolution: scene.cameras.main.zoom,
         fontSize: "14px",
         fill: "#94a3b8",
       })
@@ -328,6 +366,7 @@ const DevDuel = (() => {
 
     scene.add
       .text(W / 2, H / 2 + 35, "+" + _XP_DEV_DUEL_PLAY + " XP for playing!", {
+        resolution: scene.cameras.main.zoom,
         fontSize: "18px",
         fill: "#10b981",
         fontStyle: "bold",
@@ -336,6 +375,7 @@ const DevDuel = (() => {
 
     scene.add
       .text(W / 2, H / 2 + 75, "Click to close", {
+        resolution: scene.cameras.main.zoom,
         fontSize: "12px",
         fill: "#ffffff",
         alpha: 0.5,
