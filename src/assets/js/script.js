@@ -364,7 +364,7 @@ window.createFloatingXP = (e) => {
 };
 
 function handleLevelClick() {
-  triggerSecretUnlock("badge_click");
+  window.triggerSecretUnlock("badge_click");
 }
 
 function showLevelUpNotification(input) {
@@ -569,7 +569,7 @@ window.triggerBadgeAnimation = () => {
   badge.classList.add("animate-badge-pop");
 };
 
-function triggerSecretUnlock(type) {
+window.triggerSecretUnlock = (type) => {
   const eggId = `secret_${type}`;
 
   // 1. Check if this is a NEW discovery
@@ -611,7 +611,7 @@ function triggerSecretUnlock(type) {
     ? xpRewards[type]
     : XP_MATRIX_SECRET;
   addExperience(xpReward);
-}
+};
 
 /**
  * Initialize the Easter Egg functionality for the talent directory status dot.
@@ -689,7 +689,7 @@ window.addEventListener("keydown", (e) => {
   if (key === konamiCode[konamiPosition]) {
     konamiPosition++;
     if (konamiPosition === konamiCode.length) {
-      triggerSecretUnlock("konami");
+      window.triggerSecretUnlock("konami");
       konamiPosition = 0;
     }
   } else {
@@ -905,7 +905,7 @@ function startSelfDestruct() {
 
       // Clean up and trigger the fall
       devPanel.style.backgroundColor = "rgba(15, 23, 42, 0.95)";
-      triggerSecretUnlock("gravity");
+      window.triggerSecretUnlock("gravity");
     }
   }, 1000);
 }
@@ -916,7 +916,7 @@ function scrollToRandomUser() {
   surpriseClickCount++;
   if (surpriseClickCount >= 5) {
     surpriseClickCount = 0;
-    triggerSecretUnlock("matrix");
+    window.triggerSecretUnlock("matrix");
     return;
   }
 
@@ -1427,7 +1427,7 @@ function finalizeFooterDot(core, ping) {
     dot.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], {
       duration: 500,
     });
-    triggerSecretUnlock("pulse");
+    window.triggerSecretUnlock("pulse");
   }
 
   function resolveXPAmount(el) {
@@ -1452,7 +1452,7 @@ function finalizeFooterDot(core, ping) {
     "force-surge": () => triggerForceSurge(),
     "unlock-secret": (el) => {
       const secret = el.dataset.secret;
-      if (secret) triggerSecretUnlock(secret);
+      if (secret) window.triggerSecretUnlock(secret);
     },
     "surprise-user": () => scrollToRandomUser(),
     "level-badge": () => {
