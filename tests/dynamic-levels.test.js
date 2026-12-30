@@ -6,29 +6,41 @@ const vm = require("node:vm");
 
 const root = join(__dirname, "..");
 
-function createScriptHarness(storage) {
+const createScriptHarness = (storage) => {
   const source = readFileSync(join(root, "src/assets/js/script.js"), "utf8");
   const baseLevels = JSON.parse(
     readFileSync(join(root, "src/_data/levels.json"), "utf8"),
   );
 
   const docListeners = {};
+  const ignoredCalls = [];
+  const noop = (label) => () => ignoredCalls.push(label);
+
+  const createClassListStub = (containsResult = false) => {
+    const classes = new Set();
+    return {
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+      contains: () => containsResult,
+    };
+  };
+
   const tooltip = { style: {} };
   const levelName = { style: {} };
   const jumpInput = { value: "" };
   const consoleContainer = {
     style: {},
-    classList: { add: () => {}, remove: () => {}, contains: () => true },
-    querySelector: () => ({ style: {}, addEventListener: () => {} }),
+    classList: createClassListStub(true),
+    querySelector: () => ({ style: {}, addEventListener: noop("headerMousedown") }),
     querySelectorAll: () => [],
   };
 
   const elements = {
     "matrix-console-container": consoleContainer,
-    "matrix-console-output": { style: {}, appendChild: () => {} },
+    "matrix-console-output": { style: {}, appendChild: noop("consoleAppend") },
     "level-badge": {
       style: {},
-      classList: { add: () => {}, remove: () => {} },
+      classList: createClassListStub(),
       offsetWidth: 40,
     },
     "tooltip-desc": tooltip,
@@ -41,32 +53,35 @@ function createScriptHarness(storage) {
   };
 
   const windowObj = {
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: noop("windowAddEventListener"),
+    removeEventListener: noop("windowRemoveEventListener"),
   };
 
   const context = {
     window: windowObj,
     LEVELS: baseLevels,
-    renderXP: () => {},
+    renderXP: noop("renderXP"),
     localStorage: {
       getItem: (key) => (storage.has(key) ? storage.get(key) : null),
       setItem: (key, val) => storage.set(key, String(val)),
     },
     document: {
       documentElement: {
-        classList: { add: () => {}, remove: () => {} },
-        style: { removeProperty: () => {}, setProperty: () => {} },
+        classList: createClassListStub(),
+        style: {
+          removeProperty: noop("removeProperty"),
+          setProperty: noop("setProperty"),
+        },
       },
       body: {
         style: {},
-        classList: { add: () => {}, remove: () => {} },
-        appendChild: () => {},
+        classList: createClassListStub(),
+        appendChild: noop("bodyAppendChild"),
       },
       createElement: () => ({
         style: {},
-        classList: { add: () => {}, remove: () => {} },
-        remove: () => {},
+        classList: createClassListStub(),
+        remove: noop("elementRemove"),
       }),
       getElementById: (id) => elements[id] || null,
       querySelector: () => null,
@@ -76,16 +91,20 @@ function createScriptHarness(storage) {
         docListeners[event].push(cb);
       },
     },
-    console: { log: () => {}, warn: () => {}, error: () => {} },
+    console: {
+      log: noop("consoleLog"),
+      warn: noop("consoleWarn"),
+      error: noop("consoleError"),
+    },
     setTimeout: () => 0,
-    clearTimeout: () => {},
+    clearTimeout: noop("clearTimeout"),
   };
 
   vm.runInNewContext(source, context);
   for (const cb of docListeners.DOMContentLoaded || []) cb();
 
   return { context, docListeners, jumpInput, levelName };
-}
+};
 
 test("auto-creates random LEVELS after reaching level 1001 and persists them", async () => {
   const storage = new Map([
