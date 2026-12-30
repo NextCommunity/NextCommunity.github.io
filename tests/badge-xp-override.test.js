@@ -13,7 +13,17 @@ test("clicking BADGE_XP always triggers badge animation and awards XP only once"
   const storage = new Map();
   const docListeners = {};
   const animationEvents = [];
+  const ignoredCalls = [];
+  const noop = (label) => () => ignoredCalls.push(label);
   let reflowCount = 0;
+
+  const createClassListStub = () => {
+    const classes = new Set();
+    return {
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+    };
+  };
 
   const badge = {
     style: {},
@@ -21,9 +31,9 @@ test("clicking BADGE_XP always triggers badge animation and awards XP only once"
       remove: (name) => animationEvents.push(`remove:${name}`),
       add: (name) => animationEvents.push(`add:${name}`),
     },
-    get offsetWidth() {
+    getBoundingClientRect: () => {
       reflowCount += 1;
-      return 40;
+      return { width: 40 };
     },
   };
 
@@ -31,13 +41,13 @@ test("clicking BADGE_XP always triggers badge animation and awards XP only once"
   const levelName = { style: {} };
   const consoleContainer = {
     style: {},
-    classList: { add: () => {}, remove: () => {} },
-    querySelector: () => ({ style: {}, addEventListener: () => {} }),
+    classList: createClassListStub(),
+    querySelector: () => ({ style: {}, addEventListener: noop("headerMousedown") }),
     querySelectorAll: () => [],
   };
   const elements = {
     "matrix-console-container": consoleContainer,
-    "matrix-console-output": { style: {}, appendChild: () => {} },
+    "matrix-console-output": { style: {}, appendChild: noop("consoleAppend") },
     "level-badge": badge,
     "tooltip-desc": tooltip,
     "tooltip-rarity": tooltip,
@@ -53,8 +63,8 @@ test("clicking BADGE_XP always triggers badge animation and awards XP only once"
   };
 
   const windowObj = {
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: noop("windowAddEventListener"),
+    removeEventListener: noop("windowRemoveEventListener"),
   };
 
   const context = {
@@ -63,27 +73,30 @@ test("clicking BADGE_XP always triggers badge animation and awards XP only once"
       { level: 0, name: "Newbie", emoji: "🐣", color: "#94a3b8", rarity: "common", description: "Start" },
       { level: 1, name: "Rookie", emoji: "🌱", color: "#22c55e", rarity: "common", description: "Next" },
     ],
-    renderXP: () => {},
-    showLevelUpToast: () => {},
-    matrixConsoleLog: () => {},
+    renderXP: noop("renderXP"),
+    showLevelUpToast: noop("showLevelUpToast"),
+    matrixConsoleLog: noop("matrixConsoleLog"),
     localStorage: {
       getItem: (key) => (storage.has(key) ? storage.get(key) : null),
       setItem: (key, val) => storage.set(key, String(val)),
     },
     document: {
       documentElement: {
-        classList: { add: () => {}, remove: () => {} },
-        style: { removeProperty: () => {}, setProperty: () => {} },
+        classList: createClassListStub(),
+        style: {
+          removeProperty: noop("removeProperty"),
+          setProperty: noop("setProperty"),
+        },
       },
       body: {
         style: {},
-        classList: { add: () => {}, remove: () => {} },
-        appendChild: () => {},
+        classList: createClassListStub(),
+        appendChild: noop("bodyAppendChild"),
       },
       createElement: () => ({
         style: {},
-        classList: { add: () => {}, remove: () => {} },
-        remove: () => {},
+        classList: createClassListStub(),
+        remove: noop("elementRemove"),
       }),
       getElementById: (id) => elements[id] || null,
       querySelector: () => null,
@@ -93,9 +106,9 @@ test("clicking BADGE_XP always triggers badge animation and awards XP only once"
         docListeners[event].push(cb);
       },
     },
-    console: { log: () => {}, error: () => {} },
+    console: { log: noop("consoleLog"), error: noop("consoleError") },
     setTimeout: () => 0,
-    clearTimeout: () => {},
+    clearTimeout: noop("clearTimeout"),
   };
   windowObj.AudioContext = undefined;
 
