@@ -598,7 +598,6 @@ function triggerSecretUnlock(type) {
   // 3. Only process XP and Save if it's the first time
   if (!isNewUnlock) {
     window.playSound("click");
-    console.log(`Secret ${eggId} already discovered. No extra XP granted.`);
     return;
   }
 
@@ -612,8 +611,6 @@ function triggerSecretUnlock(type) {
     ? xpRewards[type]
     : XP_MATRIX_SECRET;
   addExperience(xpReward);
-
-  console.log(`✨ Secret Unlocked: ${eggId}`);
 }
 
 /**
