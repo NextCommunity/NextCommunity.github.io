@@ -96,6 +96,13 @@ test("arcade reports storage errors and still displays locked achievements", () 
   assert.equal(card.style.opacity, "0.5");
 });
 
+test("skill tags use event listeners instead of inline handlers", () => {
+  const template = readFileSync(join(__dirname, "../src/_includes/skills-list.njk"), "utf8");
+  const script = readFileSync(join(__dirname, "../src/assets/js/script.js"), "utf8");
+  assert.doesNotMatch(template, /\son[a-z]+\s*=/i);
+  assert.match(script, /tag\.addEventListener\("mouseenter", createFloatingXP\)/);
+});
+
 test("profile script keeps helpers private while exposing profile data and copying email", async () => {
   let click = null;
   let copied = null;
