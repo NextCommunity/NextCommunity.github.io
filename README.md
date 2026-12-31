@@ -249,6 +249,7 @@ git push origin my-feature-branch
 | ----------- | ------------------------------------ | -------------------------- |
 | `name`      | Your full name                       | `John Bampton`             |
 | `github`    | Your GitHub username (without @)     | `jbampton`                 |
+| `role`      | Your professional title              | `Scrum Master`             |
 
 ### Optional Fields
 
@@ -256,7 +257,6 @@ git push origin my-feature-branch
 | ----------- | ------------------------------------ | ---------------------------------- |
 | `country`   | Your country                         | `Australia`                        |
 | `location`  | Your city                            | `Brisbane`                         |
-| `role`      | Your professional title              | `Scrum Master`                     |
 | `languages` | Space-separated list of technologies | `JavaScript Python Ruby`           |
 | `bio`       | Multi-line biography                 | See template above                 |
 | `email`     | Your email address                   | `you@example.com`                  |
@@ -281,6 +281,7 @@ git push origin my-feature-branch
 ```yaml
 name: Jane Smith
 github: janesmith
+role: Backend Developer
 ```
 
 **Example 2: Complete Profile**
@@ -541,7 +542,7 @@ If checks fail, you'll see error messages in the PR. Fix the issues and push aga
 
 - File must be in `src/users/` directory
 - File must be named `username.yaml` (lowercase, with `.yaml` extension)
-- `name` and `github` must be filled in; other fields are optional
+- `name`, `github`, and `role` must be filled in; other fields are optional
 
 #### ❌ prek hooks fail
 
