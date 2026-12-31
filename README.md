@@ -249,21 +249,22 @@ git push origin my-feature-branch
 | ----------- | ------------------------------------ | -------------------------- |
 | `name`      | Your full name                       | `John Bampton`             |
 | `github`    | Your GitHub username (without @)     | `jbampton`                 |
-| `country`   | Your country                         | `Australia`                |
-| `location`  | Your city                            | `Brisbane`                 |
-| `role`      | Your professional title              | `Scrum Master`             |
-| `languages` | Space-separated list of technologies | `JavaScript Python Ruby`   |
-| `bio`       | Multi-line biography                 | See template above         |
 
 ### Optional Fields
 
-| Field       | Description                | Example                            |
-| ----------- | -------------------------- | ---------------------------------- |
-| `email`     | Your email address         | `you@example.com`                  |
-| `instagram` | Full Instagram profile URL | `https://instagram.com/username`   |
-| `linkedin`  | Full LinkedIn profile URL  | `https://linkedin.com/in/username` |
-| `twitter`   | Full Twitter/X profile URL | `https://twitter.com/username`     |
-| `website`   | Your personal website URL  | `https://yoursite.com`             |
+| Field       | Description                          | Example                            |
+| ----------- | ------------------------------------ | ---------------------------------- |
+| `country`   | Your country                         | `Australia`                        |
+| `location`  | Your city                            | `Brisbane`                         |
+| `role`      | Your professional title              | `Scrum Master`                     |
+| `languages` | Space-separated list of technologies | `JavaScript Python Ruby`           |
+| `bio`       | Multi-line biography                 | See template above                 |
+| `email`     | Your email address                   | `you@example.com`                  |
+| `instagram` | Full Instagram profile URL           | `https://instagram.com/username`   |
+| `linkedin`  | Full LinkedIn profile URL            | `https://linkedin.com/in/username` |
+| `twitter`   | Full Twitter/X profile URL           | `https://twitter.com/username`     |
+| `facebook`  | Full Facebook profile URL            | `https://facebook.com/username`    |
+| `website`   | Your personal website URL            | `https://yoursite.com`             |
 
 ### Field Guidelines
 
@@ -280,13 +281,6 @@ git push origin my-feature-branch
 ```yaml
 name: Jane Smith
 github: janesmith
-country: USA
-location: San Francisco
-role: Backend Developer
-languages: Python Django PostgreSQL
-bio: |
-  Passionate backend developer with 3 years of experience.
-  Love working with Python and building scalable APIs.
 ```
 
 **Example 2: Complete Profile**
@@ -547,7 +541,7 @@ If checks fail, you'll see error messages in the PR. Fix the issues and push aga
 
 - File must be in `src/users/` directory
 - File must be named `username.yaml` (lowercase, with `.yaml` extension)
-- All required fields must be filled in
+- `name` and `github` must be filled in; other fields are optional
 
 #### ❌ prek hooks fail
 
@@ -828,7 +822,7 @@ Use a descriptive branch name such as `add-jbampton` or `fix-yaml-typo`.
 
 ```bash
 # Navigate to the users directory and create your YAML file
-cp src/users/_template.yaml src/users/your-github-username.yaml
+touch src/users/your-github-username.yaml
 ```
 
 Open `src/users/your-github-username.yaml` in your editor and fill in your details (see [YAML File Format](#-yaml-file-format) for the full field reference).
