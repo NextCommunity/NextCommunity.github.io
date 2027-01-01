@@ -210,7 +210,10 @@ const CodeBreaker = (() => {
     const skill =
       scene.cb_skills[Phaser.Math.Between(0, scene.cb_skills.length - 1)];
     const rarity = skillRarity(skill);
-    const color = RARITY_COLORS[rarity] || "#94a3b8";
+    const theme = getGameTheme();
+    const rarityColor = RARITY_COLORS[rarity] || "#94a3b8";
+    const color =
+      !theme.isDark && rarityColor === "#ffffff" ? theme.text : rarityColor;
     const hexColor = parseInt(color.replace("#", ""), 16);
     const textureKey = "cb_tile_" + skill;
 
@@ -234,6 +237,8 @@ const CodeBreaker = (() => {
     }
 
     const tile = scene.physics.add.image(x, -20, textureKey);
+    // Join the group first, because the group resets velocity to 0.
+    scene.cb_tiles.add(tile);
     tile.body.setAllowGravity(false);
     tile.body.setVelocityY(scene.cb_tileSpeed);
     tile.setData("skill", skill);
@@ -261,7 +266,6 @@ const CodeBreaker = (() => {
     }
     scene.events.on("update", syncLabel);
 
-    scene.cb_tiles.add(tile);
     scene.cb_spawnDelay = Math.max(600, scene.cb_spawnDelay - 20);
   }
 
