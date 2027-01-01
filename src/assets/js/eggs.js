@@ -1,3 +1,4 @@
+/* global GameManager, SpaceInvaders */
 /**
  * eggs.js — Easter Egg Trigger Layer.
  *
@@ -9,7 +10,6 @@
 
 (() => {
   let heartClickCount = 0;
-  let phaserStarted = false;
 
   const heart = document.getElementById("footer-heart");
   if (!heart) return;
@@ -18,12 +18,12 @@
   heart.style.display = "inline-block";
 
   heart.addEventListener("click", () => {
-    if (phaserStarted) return;
+    if (GameManager.instances?.["space-invaders"]) return;
 
     heartClickCount++;
 
-    if (heartClickCount === 5) {
-      phaserStarted = true;
+    if (heartClickCount >= 5) {
+      heartClickCount = 0;
       heart.innerHTML = "🎮";
       SpaceInvaders.launch();
     }

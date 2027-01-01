@@ -138,6 +138,8 @@ const DevDuel = (() => {
     scene.time.delayedCall(800, () => {
       _animateBattle(scene, challenger, opponent, cPower, oPower, W, H);
     });
+
+    scene.input?.keyboard?.once("keydown-ESC", _cleanup);
   }
 
   function _fitLabel(label, value, width, limit) {
@@ -418,8 +420,7 @@ const DevDuel = (() => {
   }
 
   function _cleanup() {
-    GameManager.destroy(GAME_ID);
-    GameManager.destroyOverlay(GAME_ID);
+    GameManager.close(GAME_ID);
   }
 
   // ─── Public API ──────────────────────────────────────────────────────────

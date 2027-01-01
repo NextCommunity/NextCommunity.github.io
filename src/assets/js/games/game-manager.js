@@ -1,3 +1,4 @@
+/* global addExperience, PHASER_CDN_URL, Phaser */
 /**
  * game-manager.js — Centralised lifecycle controller for all Phaser mini-games.
  *
@@ -12,12 +13,39 @@
 const GameManager = (() => {
   /** Active Phaser.Game instances keyed by game id. */
   const _instances = {};
+  const _escapeHandlers = {};
 
   /** Callbacks waiting for Phaser to finish loading. */
   let _phaserCallbacks = [];
   let _phaserLoading = false;
 
   // ─── Phaser Lazy-Loader ─────────────────────────────────────────────────
+
+  function _loadPhaserScript(sources, index) {
+    if (index >= sources.length) {
+      _phaserLoading = false;
+      _phaserCallbacks = [];
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = sources[index];
+    script.onload = () => {
+      _phaserLoading = false;
+      const cbs = _phaserCallbacks.slice();
+      _phaserCallbacks = [];
+      for (const cb of cbs) {
+        cb();
+      }
+    };
+    script.onerror = () => {
+      if (typeof script.remove === "function") {
+        script.remove();
+      }
+      _loadPhaserScript(sources, index + 1);
+    };
+    document.head.appendChild(script);
+  }
 
   /**
    * Ensures Phaser is available then invokes `callback`.
@@ -34,22 +62,14 @@ const GameManager = (() => {
     if (_phaserLoading) return;
     _phaserLoading = true;
 
-    const script = document.createElement("script");
-    script.src = PHASER_CDN_URL;
-    script.onload = () => {
-      _phaserLoading = false;
-      const cbs = _phaserCallbacks.slice();
-      _phaserCallbacks = [];
-      cbs.forEach((cb) => {
-        cb();
-      });
-    };
-    script.onerror = () => {
-      console.error("[GameManager] Failed to load Phaser from CDN.");
-      _phaserLoading = false;
-      _phaserCallbacks = [];
-    };
-    document.head.appendChild(script);
+    const sources = [];
+    if (typeof globalThis.PHASER_LOCAL_BUNDLE_URL === "string") {
+      sources.push(globalThis.PHASER_LOCAL_BUNDLE_URL);
+    }
+    if (typeof PHASER_CDN_URL === "string") {
+      sources.push(PHASER_CDN_URL);
+    }
+    _loadPhaserScript(sources, 0);
   }
 
   // ─── Instance Management ────────────────────────────────────────────────
@@ -86,6 +106,12 @@ const GameManager = (() => {
   /** Destroys every active game instance. */
   function destroyAll() {
     Object.keys(_instances).forEach(destroy);
+  }
+
+  /** Destroys a game instance and closes its overlay together. */
+  function close(id) {
+    destroy(id);
+    destroyOverlay(id);
   }
 
   // ─── XP Bridge ──────────────────────────────────────────────────────────
@@ -263,9 +289,16 @@ const GameManager = (() => {
       "background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);" +
       "border-radius:0.5rem;cursor:pointer;font-weight:bold;font-size:0.75rem;z-index:1;";
     closeBtn.addEventListener("click", () => {
-      destroy(id);
-      destroyOverlay(id);
+      close(id);
     });
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        close(id);
+      }
+    };
+    _escapeHandlers[id] = onKeyDown;
+    document.addEventListener("keydown", onKeyDown);
 
     overlay.appendChild(closeBtn);
     document.body.appendChild(overlay);
@@ -274,6 +307,10 @@ const GameManager = (() => {
 
   /** Removes the overlay div for a game from the DOM. */
   function destroyOverlay(id) {
+    if (_escapeHandlers[id]) {
+      document.removeEventListener("keydown", _escapeHandlers[id]);
+      delete _escapeHandlers[id];
+    }
     const el = document.getElementById("game-overlay-" + id);
     if (el) el.remove();
   }
@@ -285,6 +322,7 @@ const GameManager = (() => {
     create,
     destroy,
     destroyAll,
+    close,
     awardXP,
     getHighScore,
     setHighScore,
