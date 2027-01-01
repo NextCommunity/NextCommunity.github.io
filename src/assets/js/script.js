@@ -517,7 +517,7 @@ window.createFloatingXP = (e) => {
 };
 
 function handleLevelClick() {
-  triggerSecretUnlock("badge_click");
+  window.triggerSecretUnlock("badge_click");
 }
 
 function showLevelUpNotification(input) {
@@ -713,50 +713,60 @@ function triggerMagicXP() {
   addExperience(XP_MAGIC_BONUS);
 }
 
-function triggerSecretUnlock(type) {
+window.triggerBadgeAnimation = () => {
+  const badge = document.getElementById("level-badge");
+  if (!badge) return;
+
+  badge.classList.remove("animate-badge-pop");
+  if (typeof badge.getBoundingClientRect === "function") {
+    badge.getBoundingClientRect(); // Force reflow to restart animation
+  }
+  badge.classList.add("animate-badge-pop");
+};
+
+window.triggerSecretUnlock = (type) => {
   const eggId = `secret_${type}`;
 
   // 1. Check if this is a NEW discovery
   const isNewUnlock = !unlockedEggs.includes(eggId);
 
+  const visualEffects = {
+    gravity: activateGravityEffect,
+    matrix: initMatrix,
+    konami: activateKonami,
+    badge_click: window.triggerBadgeAnimation,
+  };
+  const xpRewards = {
+    konami: XP_KONAMI_SECRET,
+    gravity: XP_GRAVITY_SECRET,
+    pulse: XP_PULSE_SECRET,
+    footer_surge: XP_FOOTER_SURGE,
+    badge_click: XP_BADGE_CLICK,
+  };
+
   // 2. Trigger the Visual Effects (Always trigger these)
-  if (type === "gravity") {
-    activateGravityEffect();
-  } else if (type === "matrix") {
-    initMatrix();
-  } else if (type === "konami") {
-    activateKonami();
+  const triggerEffect = visualEffects[type];
+  if (triggerEffect) {
+    triggerEffect();
   }
 
   // 3. Only process XP and Save if it's the first time
-  if (isNewUnlock) {
-    window.playSound("secret");
-    // Update the array and save to localStorage
-    unlockedEggs.push(eggId);
-    localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
-
-    // Assign XP based on difficulty
-    if (type === "konami") {
-      addExperience(XP_KONAMI_SECRET);
-    } else if (type === "gravity") {
-      addExperience(XP_GRAVITY_SECRET);
-    } else if (type === "pulse") {
-      addExperience(XP_PULSE_SECRET);
-    } else if (type === "footer_surge") {
-      addExperience(XP_FOOTER_SURGE);
-    } else if (type === "badge_click") {
-      addExperience(XP_BADGE_CLICK);
-    } else {
-      // matrix
-      addExperience(XP_MATRIX_SECRET);
-    }
-
-    console.log(`✨ Secret Unlocked: ${eggId}`);
-  } else {
+  if (!isNewUnlock) {
     window.playSound("click");
-    console.log(`Secret ${eggId} already discovered. No extra XP granted.`);
+    return;
   }
-}
+
+  window.playSound("secret");
+  // Update the array and save to localStorage
+  unlockedEggs.push(eggId);
+  localStorage.setItem("unlockedEggs", JSON.stringify(unlockedEggs));
+
+  // Assign XP based on difficulty (defaults to matrix secret reward)
+  const xpReward = Object.hasOwn(xpRewards, type)
+    ? xpRewards[type]
+    : XP_MATRIX_SECRET;
+  addExperience(xpReward);
+};
 
 /**
  * Initialize the Easter Egg functionality for the talent directory status dot.
@@ -834,7 +844,7 @@ window.addEventListener("keydown", (e) => {
   if (key === konamiCode[konamiPosition]) {
     konamiPosition++;
     if (konamiPosition === konamiCode.length) {
-      triggerSecretUnlock("konami");
+      window.triggerSecretUnlock("konami");
       konamiPosition = 0;
     }
   } else {
@@ -955,14 +965,8 @@ function closeMatrix() {
 let hasTriggeredFirstLevel = false; // Prevents the sound from spamming every click
 
 function triggerBadgeLevelUp() {
-  const badge = document.getElementById("level-badge");
-
   // 1. Visual Pop Animation
-  if (badge) {
-    badge.classList.remove("animate-badge-pop");
-    void badge.offsetWidth; // Force reflow to restart animation
-    badge.classList.add("animate-badge-pop");
-  }
+  window.triggerBadgeAnimation();
 
   // 2. Secret Sound & Level Logic
   if (!hasTriggeredFirstLevel) {
@@ -1056,7 +1060,7 @@ function startSelfDestruct() {
 
       // Clean up and trigger the fall
       devPanel.style.backgroundColor = "rgba(15, 23, 42, 0.95)";
-      triggerSecretUnlock("gravity");
+      window.triggerSecretUnlock("gravity");
     }
   }, 1000);
 }
@@ -1067,7 +1071,7 @@ function scrollToRandomUser() {
   surpriseClickCount++;
   if (surpriseClickCount >= 5) {
     surpriseClickCount = 0;
-    triggerSecretUnlock("matrix");
+    window.triggerSecretUnlock("matrix");
     return;
   }
 
@@ -1252,15 +1256,7 @@ async function addExperience(amount) {
     matrixConsoleLog(currentLevel);
 
     // --- THE POPUP TRIGGER ---
-    const badge = document.getElementById("level-badge");
-    if (badge) {
-      // Remove the class if it exists (to reset animation)
-      badge.classList.remove("animate-badge-pop");
-      // Trigger a "reflow" (magic trick to allow re-animation)
-      void badge.offsetWidth;
-      // Re-add the class
-      badge.classList.add("animate-badge-pop");
-    }
+    window.triggerBadgeAnimation();
     // --------------------------
 
     console.log(`Leveled Up to ${currentLevel}!`);
@@ -1592,7 +1588,7 @@ function finalizeFooterDot(core, ping) {
     dot.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], {
       duration: 500,
     });
-    triggerSecretUnlock("pulse");
+    window.triggerSecretUnlock("pulse");
   }
 
   function resolveXPAmount(el) {
@@ -1617,7 +1613,7 @@ function finalizeFooterDot(core, ping) {
     "force-surge": () => triggerForceSurge(),
     "unlock-secret": (el) => {
       const secret = el.dataset.secret;
-      if (secret) triggerSecretUnlock(secret);
+      if (secret) window.triggerSecretUnlock(secret);
     },
     "surprise-user": () => scrollToRandomUser(),
     "level-badge": () => {
