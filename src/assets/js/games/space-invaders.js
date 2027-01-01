@@ -94,7 +94,7 @@ const SpaceInvaders = (() => {
   }
 
   function _isDirectionActive(key, touchActive) {
-    return Boolean(touchActive || (key && key.isDown));
+    return Boolean(touchActive || key?.isDown);
   }
 
   function _updatePlayerVelocity(scene) {
@@ -440,7 +440,7 @@ const SpaceInvaders = (() => {
       .text(
         width / 2,
         height / 2 + 10,
-        "+" + XP_SPACE_INVADERS_WIN + " XP Earned!",
+        `+${XP_SPACE_INVADERS_WIN} XP Earned!`,
         {
           fontSize: "28px",
           fill: "#10b981",
