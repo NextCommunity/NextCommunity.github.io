@@ -718,7 +718,9 @@ window.triggerBadgeAnimation = () => {
   if (!badge) return;
 
   badge.classList.remove("animate-badge-pop");
-  badge.getBoundingClientRect(); // Force reflow to restart animation
+  if (typeof badge.getBoundingClientRect === "function") {
+    badge.getBoundingClientRect(); // Force reflow to restart animation
+  }
   badge.classList.add("animate-badge-pop");
 };
 
