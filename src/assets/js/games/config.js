@@ -9,8 +9,7 @@ const PHASER_CDN_URL =
   "https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js";
 
 // Local bundled Phaser fallback when CDN is unavailable
-// biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.
-const PHASER_LOCAL_BUNDLE_URL = "/assets/js/phaser.bundle.js";
+globalThis.PHASER_LOCAL_BUNDLE_URL = "/assets/js/phaser.bundle.js";
 
 // Rarity order and weights used by Dev Duel scoring
 // biome-ignore lint/correctness/noUnusedVariables: Used outside this classic script.

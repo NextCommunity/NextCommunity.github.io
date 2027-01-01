@@ -1,4 +1,4 @@
-/* global addExperience, PHASER_CDN_URL, PHASER_LOCAL_BUNDLE_URL, Phaser */
+/* global addExperience, PHASER_CDN_URL, Phaser */
 /**
  * game-manager.js — Centralised lifecycle controller for all Phaser mini-games.
  *
@@ -63,8 +63,8 @@ const GameManager = (() => {
     _phaserLoading = true;
 
     const sources = [];
-    if (typeof PHASER_LOCAL_BUNDLE_URL === "string") {
-      sources.push(PHASER_LOCAL_BUNDLE_URL);
+    if (typeof globalThis.PHASER_LOCAL_BUNDLE_URL === "string") {
+      sources.push(globalThis.PHASER_LOCAL_BUNDLE_URL);
     }
     if (typeof PHASER_CDN_URL === "string") {
       sources.push(PHASER_CDN_URL);

@@ -93,17 +93,16 @@ const SpaceInvaders = (() => {
     };
   }
 
-  function _updatePlayerVelocity(scene) {
-    const moveLeft = scene.si_cursors?.left?.isDown || scene.si_touchLeft;
-    const moveRight = scene.si_cursors?.right?.isDown || scene.si_touchRight;
+  function _isDirectionActive(key, touchActive) {
+    return Boolean(touchActive || (key && key.isDown));
+  }
 
-    if (moveLeft && !moveRight) {
-      scene.si_player.body.setVelocityX(-400);
-    } else if (moveRight && !moveLeft) {
-      scene.si_player.body.setVelocityX(400);
-    } else {
-      scene.si_player.body.setVelocityX(0);
-    }
+  function _updatePlayerVelocity(scene) {
+    const cursors = scene.si_cursors || {};
+    const left = _isDirectionActive(cursors.left, scene.si_touchLeft);
+    const right = _isDirectionActive(cursors.right, scene.si_touchRight);
+    const direction = Number(right) - Number(left);
+    scene.si_player.body.setVelocityX(direction * 400);
   }
 
   function _getBullets(scene) {
@@ -133,8 +132,8 @@ const SpaceInvaders = (() => {
 
   // ─── Game setup ──────────────────────────────────────────────────────────
 
-  function _addTouchControls(scene, w, h) {
-    const btnY = h - 68;
+  function _addTouchControls(scene, width, height) {
+    const btnY = height - 68;
     const makeControl = (x, label, onPress, onRelease) => {
       const btn = scene.add
         .text(x, btnY, label, {
@@ -152,7 +151,7 @@ const SpaceInvaders = (() => {
       return btn;
     };
 
-    const margin = Math.max(48, Math.min(90, w * 0.14));
+    const margin = Math.max(48, Math.min(90, width * 0.14));
     makeControl(
       margin,
       "◀",
@@ -174,7 +173,7 @@ const SpaceInvaders = (() => {
       },
     );
     makeControl(
-      w - margin,
+      width - margin,
       "🔥",
       () => {
         scene.si_touchFire = true;
@@ -186,8 +185,8 @@ const SpaceInvaders = (() => {
   }
 
   function _setupGame(scene) {
-    const w = scene.scale.width;
-    const h = scene.scale.height;
+    const width = scene.scale.width;
+    const height = scene.scale.height;
 
     scene.si_active = true;
     scene.si_touchLeft = false;
@@ -195,7 +194,7 @@ const SpaceInvaders = (() => {
     scene.si_touchFire = false;
 
     // Player rocket
-    scene.si_player = scene.add.text(w / 2, h - 120, "🚀", {
+    scene.si_player = scene.add.text(width / 2, height - 120, "🚀", {
       fontSize: "48px",
     });
     scene.physics.add.existing(scene.si_player);
@@ -208,7 +207,7 @@ const SpaceInvaders = (() => {
     scene.si_aliens = scene.physics.add.group();
     scene.si_lastFired = 0;
 
-    const layout = _getGridLayout(w);
+    const layout = _getGridLayout(width);
     scene.si_padding = layout.padding;
 
     for (let y = 0; y < layout.rows; y++) {
@@ -253,11 +252,11 @@ const SpaceInvaders = (() => {
 
     scene.si_cursors = scene.input.keyboard.createCursorKeys();
 
-    _addTouchControls(scene, w, h);
+    _addTouchControls(scene, width, height);
 
     // Top-right close button
     scene.add
-      .text(w - 16, 16, "✕ Close", {
+      .text(width - 16, 16, "✕ Close", {
         fontSize: "13px",
         fontStyle: "bold",
         fill: "#ffffff",
@@ -271,8 +270,8 @@ const SpaceInvaders = (() => {
     // HUD hint
     scene.add
       .text(
-        w / 2,
-        h - 20,
+        width / 2,
+        height - 20,
         "← → / ◀ ▶ MOVE    SPACE / 🔥 SHOOT    ESC QUIT",
         { fontSize: "12px", fill: "#ffffff", alpha: 0.6 },
       )
@@ -413,8 +412,8 @@ const SpaceInvaders = (() => {
     if (!scene.si_active) return;
     _stopGameplay(scene);
 
-    const w = scene.scale.width;
-    const h = scene.scale.height;
+    const width = scene.scale.width;
+    const height = scene.scale.height;
 
     // Award XP
     GameManager.awardXP(XP_SPACE_INVADERS_WIN);
@@ -428,7 +427,7 @@ const SpaceInvaders = (() => {
 
     // Victory overlay
     scene.add
-      .text(w / 2, h / 2 - 60, "🎉 INVADERS REPELLED! 🎉", {
+      .text(width / 2, height / 2 - 60, "🎉 INVADERS REPELLED! 🎉", {
         fontSize: "40px",
         fontStyle: "bold",
         fill: "#fbbf24",
@@ -438,16 +437,21 @@ const SpaceInvaders = (() => {
       .setOrigin(0.5);
 
     scene.add
-      .text(w / 2, h / 2 + 10, "+" + XP_SPACE_INVADERS_WIN + " XP Earned!", {
-        fontSize: "28px",
-        fill: "#10b981",
-        stroke: "#000000",
-        strokeThickness: 4,
-      })
+      .text(
+        width / 2,
+        height / 2 + 10,
+        "+" + XP_SPACE_INVADERS_WIN + " XP Earned!",
+        {
+          fontSize: "28px",
+          fill: "#10b981",
+          stroke: "#000000",
+          strokeThickness: 4,
+        },
+      )
       .setOrigin(0.5);
 
     scene.add
-      .text(w / 2, h / 2 + 70, "Click anywhere to continue", {
+      .text(width / 2, height / 2 + 70, "Click anywhere to continue", {
         fontSize: "16px",
         fill: "#ffffff",
         alpha: 0.7,
@@ -461,11 +465,11 @@ const SpaceInvaders = (() => {
     if (!scene.si_active) return;
     _stopGameplay(scene);
 
-    const w = scene.scale.width;
-    const h = scene.scale.height;
+    const width = scene.scale.width;
+    const height = scene.scale.height;
 
     scene.add
-      .text(w / 2, h / 2 - 40, "👽 INVADERS LANDED!", {
+      .text(width / 2, height / 2 - 40, "👽 INVADERS LANDED!", {
         fontSize: "36px",
         fontStyle: "bold",
         fill: "#ef4444",
@@ -475,11 +479,16 @@ const SpaceInvaders = (() => {
       .setOrigin(0.5);
 
     scene.add
-      .text(w / 2, h / 2 + 20, "Click anywhere or press ESC to close", {
-        fontSize: "16px",
-        fill: "#ffffff",
-        alpha: 0.7,
-      })
+      .text(
+        width / 2,
+        height / 2 + 20,
+        "Click anywhere or press ESC to close",
+        {
+          fontSize: "16px",
+          fill: "#ffffff",
+          alpha: 0.7,
+        },
+      )
       .setOrigin(0.5);
 
     scene.input.once("pointerdown", _cleanup);
